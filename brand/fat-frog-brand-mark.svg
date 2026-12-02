@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
+  <!-- Fat Frog main brand mark (the company): frog tile with a smile. Product marks swap the smile for a white symbol. -->
+  <circle cx="33" cy="30" r="18" fill="#3BAA4F"/>
+  <circle cx="87" cy="30" r="18" fill="#3BAA4F"/>
+  <rect x="6" y="32" width="108" height="82" rx="26" fill="#3BAA4F"/>
+  <circle cx="33" cy="28" r="10.5" fill="#FFFFFF"/>
+  <circle cx="87" cy="28" r="10.5" fill="#FFFFFF"/>
+  <circle cx="35.5" cy="29.5" r="5.5" fill="#10241A"/>
+  <circle cx="89.5" cy="29.5" r="5.5" fill="#10241A"/>
+  <path d="M38 74 Q60 94 82 74" fill="none" stroke="#10241A" stroke-width="6.5" stroke-linecap="round"/>
+</svg>

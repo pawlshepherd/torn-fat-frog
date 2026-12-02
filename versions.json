@@ -1,0 +1,23 @@
+{
+  "updated": "2026-12-02",
+  "scripts": {
+    "fat-frog-hub": {
+      "name": "Fat Frog Hub",
+      "version": "0.8.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-hub.user.js",
+      "notes": "Only public scripts are listed; private and invite-only scripts connect once installed.",
+      "visibility": "public",
+      "icon": "hub",
+      "description": "Shared API key and settings for all Fat Frog scripts"
+    },
+    "fat-frog-demo": {
+      "name": "Fat Frog Demo",
+      "version": "1.0.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/examples/fat-frog-demo.user.js",
+      "notes": "Test script for hub settings pages.",
+      "visibility": "public",
+      "icon": "gear",
+      "description": "Test script for hub settings pages"
+    }
+  }
+}
