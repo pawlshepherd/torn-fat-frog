@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.2
+// @version      0.13.3
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Scripts you start installing from Lily Pad show as "Installing" with a Go to button until they first run. The hub is now called Lily Pad (new file name: fat-frog-lily-pad.user.js), with a new lily pad icon. Every public script has a Details page (description, screenshots, API key needs and terms): before you install it, and as a Details tab in its settings afterwards. Update check works again (it uses your script app's own download tool, which Torn's page rules don't block). Optional API keys show an "Optional <level> key" tag instead of a warning; the key box only appears when a script isn't covered; a script's settings page links to a page where it runs.
+// @fatfrog-notes A Lily Pad update now shows as a blue bar under the title, with what's new.
 // ==/UserScript==
 
 /*
@@ -60,7 +60,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.2';
+  const VERSION = '0.13.3';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -259,6 +259,8 @@
       details: typeof a.details === 'string' && /^details\/[a-z0-9-]{1,60}\.md$/.test(a.details) ? a.details : ''
     };
   }
+  // What's new, cut at a word (with …) if it's longer than about two lines.
+  const shortNotes = (t) => { t = String(t || '').trim(); return t.length <= 200 ? t : t.slice(0, 200).replace(/\s+\S*$/, '') + '…'; };
   const safeInstall = (u) => (typeof u === 'string' && /^https:\/\/(greasyfork\.org|update\.greasyfork\.org|github\.com|raw\.githubusercontent\.com)\//.test(u) ? u : '');
 
   // Download the version list. Torn's own page rules (its Content Security Policy) only let the page
@@ -317,7 +319,7 @@
           version: e.version.slice(0, 20),
           name: String(e.name || id).slice(0, 80),
           install: safeInstall(e.install),
-          notes: String(e.notes || '').slice(0, 200),
+          notes: shortNotes(e.notes),
           description: String(e.description || '').slice(0, 140),
           icon: String(e.icon || '').slice(0, 20),
           iconPath: safePath(e.iconPath),
@@ -601,6 +603,10 @@
       #${NS}-alert .msg{flex:1 1 200px;min-width:0}
       #${NS}-alert .msg div+div{margin-top:2px}
       #${NS}-alert svg{color:var(--ffh-accent);flex:none}
+      #${NS}-modal .${NS}-hubupd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#1c3550;border-bottom:1px solid #2b5480}
+      #${NS}-modal .${NS}-hubupd .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
+      #${NS}-modal .${NS}-hubupd .txt b{font-size:13px;color:#fff}
+      #${NS}-modal .${NS}-btn.primary.blue{background:#1c7ed6;border-color:#1c7ed6;color:#fff;flex:none}
       #${NS}-modal .${NS}-about{display:flex;flex-direction:column;gap:8px}
       #${NS}-modal .${NS}-about>.${NS}-h{margin-top:8px}
       #${NS}-modal .${NS}-lead{color:#eee;font-size:14px}
@@ -924,12 +930,12 @@
     </div>`;
   }
 
+  // A newer Lily Pad: a blue bar under the title, with what's new (the new version's @fatfrog-notes).
   function hubUpdateHTML() {
     const u = updateFor(HUB_ID, VERSION);
     if (!u) return '';
-    return u.install
-      ? ` <a class="${NS}-upd" href="${esc(u.install)}" target="_blank" rel="noopener">Update to v${esc(u.version)}</a>`
-      : ` <span class="${NS}-upd">v${esc(u.version)} available</span>`;
+    return `<div class="${NS}-hubupd"><div class="txt"><b>Lily Pad v${esc(u.version)} is ready</b>${u.notes ? `<div>${esc(u.notes)}</div>` : ''}</div>
+      ${u.install ? `<a class="${NS}-btn primary blue" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
   }
   function scriptUpdateHTML(s) {
     const u = updateFor(s.id, s.version);
@@ -1078,7 +1084,8 @@
     if (page) { renderPage(); return; }
     const opt = (v, cur, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`;
     m.innerHTML = `
-      <div class="${NS}-head"><div class="t">${hubMark(30)}<b><span style="color:${BRAND.bright}">Fat Frog</span> Lily Pad</b><small>v${VERSION}</small>${hubUpdateHTML()}</div><button class="${NS}-x" data-act="close" aria-label="Close">×</button></div>
+      <div class="${NS}-head"><div class="t">${hubMark(30)}<b><span style="color:${BRAND.bright}">Fat Frog</span> Lily Pad</b><small>v${VERSION}</small></div><button class="${NS}-x" data-act="close" aria-label="Close">×</button></div>
+      ${hubUpdateHTML()}
 
       <div class="${NS}-sec key">
         <div class="${NS}-h">Shared API key</div>
