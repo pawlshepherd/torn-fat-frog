@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.1
+// @version      0.13.2
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes The hub is now called Lily Pad (new file name: fat-frog-lily-pad.user.js), with a new lily pad icon. Every public script has a Details page (description, screenshots, API key needs and terms): before you install it, and as a Details tab in its settings afterwards. Update check works again (it uses your script app's own download tool, which Torn's page rules don't block). Optional API keys show an "Optional <level> key" tag instead of a warning; the key box only appears when a script isn't covered; a script's settings page links to a page where it runs.
+// @fatfrog-notes Scripts you start installing from Lily Pad show as "Installing" with a Go to button until they first run. The hub is now called Lily Pad (new file name: fat-frog-lily-pad.user.js), with a new lily pad icon. Every public script has a Details page (description, screenshots, API key needs and terms): before you install it, and as a Details tab in its settings afterwards. Update check works again (it uses your script app's own download tool, which Torn's page rules don't block). Optional API keys show an "Optional <level> key" tag instead of a warning; the key box only appears when a script isn't covered; a script's settings page links to a page where it runs.
 // ==/UserScript==
 
 /*
@@ -60,7 +60,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.1';
+  const VERSION = '0.13.2';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -72,6 +72,7 @@
   const IS_PDA = !PDA_KEY.includes('#');
   const RECHECK_MS = 12 * 60 * 60 * 1000;
   const LATEST = 'fatfrog:hub:latest';
+  const PENDING = 'fatfrog:hub:pending'; // { id: time } scripts whose Install button was pressed, until they first run
   const HUB_ID = 'fat-frog-hub';
   const MANIFEST_URL = 'https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/versions.json';
   const UPDATE_MS = 24 * 60 * 60 * 1000;
@@ -119,6 +120,12 @@
   delete state.debug;  // debug messages removed in 0.13.0
   let seen = readJSON(SEEN, {});
   let latest = readJSON(LATEST, { checked: 0, scripts: {}, error: '' });
+  // A script only tells Lily Pad it exists when it runs, on one of its own pages. So a script you've just
+  // installed is remembered here, from its Install button, and shown as "Installing" until it first runs.
+  // Dropped after 7 days, or when you tap Remove.
+  let pending = readJSON(PENDING, {});
+  Object.keys(pending).forEach((id) => { if (!(Date.now() - pending[id] < 7 * 864e5)) delete pending[id]; });
+  const markPending = (id) => { if (id && !seen[id]) { pending[id] = Date.now(); writeJSON(PENDING, pending); } };
   const live = new Map();
 
   const activeKey = () => state.apiKey || (IS_PDA ? PDA_KEY : '');
@@ -384,6 +391,7 @@
     };
     live.set(id, entry);
     seen[id] = Object.assign({}, entry, { lastSeen: Date.now() });
+    if (pending[id]) { delete pending[id]; writeJSON(PENDING, pending); }
     writeJSON(SEEN, seen);
     updateAlert();
     if (isOpen() && !page) renderModal();
@@ -457,6 +465,7 @@
   window.addEventListener('storage', (e) => {
     if (e.key === STORE) { state = Object.assign({}, DEFAULTS, readJSON(STORE, {})); applyAccent(); ensureLauncher(); updateAlert(); if (isOpen() && !page) renderModal(); }
     if (e.key === LATEST) { latest = readJSON(LATEST, latest); markLauncher(); if (isOpen() && !page) renderModal(); }
+    if (e.key === PENDING) { pending = readJSON(PENDING, {}); if (isOpen() && !page) renderModal(); }
     if (e.key === SEEN) { seen = readJSON(SEEN, {}); updateAlert(); if (isOpen() && !page) renderModal(); }
   });
 
@@ -1228,8 +1237,9 @@
         ${frogIcon(x, 30)}<b>${esc(x.name)}</b><small>v${esc(x.version)}</small></div>
         <button class="${NS}-x" data-act="close" aria-label="Close">×</button></div>
       <div class="${NS}-page">${aboutBodyHTML(x)}</div>
-      <div class="${NS}-pagefoot"><div class="${NS}-row">${x.install ? `<a class="${NS}-btn primary" href="${esc(x.install)}" target="_blank" rel="noopener">Install ${esc(x.name)}</a>` : ''}</div>
-        <div class="${NS}-muted">Opens your script app's install page. After installing, reload Torn and it appears in Your scripts.</div></div>`;
+      <div class="${NS}-pagefoot"><div class="${NS}-row">${x.install ? `<a class="${NS}-btn primary" data-install="${esc(x.id)}" href="${esc(x.install)}" target="_blank" rel="noopener">Install ${esc(x.name)}</a>` : ''}</div>
+        <div class="${NS}-muted">Opens your script app's install page. It shows in Your scripts as "Installing" until you visit a page where it runs.</div></div>`;
+    m.querySelectorAll('[data-install]').forEach((a) => a.addEventListener('click', () => markPending(a.dataset.install)));
     m.querySelector('[data-act="back"]').addEventListener('click', () => { page = null; renderModal(); });
     m.querySelector('[data-act="close"]').addEventListener('click', closeModal);
     m.scrollTop = 0;
@@ -1239,7 +1249,7 @@
   // Public Fat Frog scripts from the version list that aren't installed here.
   function catalogueHTML() {
     const list = Object.keys(latest.scripts || {})
-      .filter((id) => id !== HUB_ID && !seen[id] && latest.scripts[id].install)
+      .filter((id) => id !== HUB_ID && !seen[id] && !pending[id] && latest.scripts[id].install)
       .map((id) => Object.assign({ id }, latest.scripts[id]))
       .sort((a, b) => a.name.localeCompare(b.name));
     if (!list.length) return '';
@@ -1250,7 +1260,7 @@
         <div class="n"><div><b>${esc(x.name)}</b> <span class="${NS}-muted">v${esc(x.version)}</span></div>
           ${x.description ? `<div class="${NS}-muted">${esc(x.description)}</div>` : ''}</div>
         ${x.about ? `<button class="${NS}-btn sm" data-about="${esc(x.id)}">Details</button>`
-          : `<a class="${NS}-btn sm primary" href="${esc(x.install)}" target="_blank" rel="noopener">Install</a>`}
+          : `<a class="${NS}-btn sm primary" data-install="${esc(x.id)}" href="${esc(x.install)}" target="_blank" rel="noopener">Install</a>`}
       </div>`).join('')}</div>
     </details>`;
   }
@@ -1271,15 +1281,35 @@
       const d = moreBox.querySelector('details');
       if (d) d.addEventListener('toggle', () => { moreOpen = d.open; });
       moreBox.querySelectorAll('[data-about]').forEach((b) => b.addEventListener('click', () => { page = { about: b.dataset.about }; renderPage(); }));
+      moreBox.querySelectorAll('[data-install]').forEach((a) => a.addEventListener('click', () => { markPending(a.dataset.install); setTimeout(renderScripts, 0); }));
     }
+    // Started installing, not yet seen running: "Installing", with a Go to button for its first page.
+    const waiting = Object.keys(pending).filter((id) => !seen[id] && latest.scripts && latest.scripts[id])
+      .map((id) => Object.assign({ id }, latest.scripts[id])).sort((a, b) => a.name.localeCompare(b.name));
+    const pendingHTML = waiting.map((x) => {
+      const pg = ((x.about && x.about.pages) || []).find((p) => p.url);
+      return `<div class="${NS}-script dim">
+        <span class="${NS}-dot" aria-label="Not running yet"></span>
+        ${frogIcon(x, 34)}
+        <div class="n"><div><b>${esc(x.name)}</b> <span class="${NS}-muted">v${esc(x.version)}</span></div>
+          <div class="tags" style="margin-top:4px"><span class="${NS}-tag unk">Installing</span></div>
+          <div class="${NS}-muted">${pg ? `Visit ${esc(pg.name)} to finish: it appears here once it runs.` : 'Reload Torn to finish: it appears here once it runs.'} Didn't install it? Tap Remove.</div></div>
+        <span class="${NS}-row">${pg ? `<a class="${NS}-btn sm primary" href="${esc(pg.url)}">Go to ${esc(pg.name)}</a>` : ''}<button class="${NS}-btn sm" data-unpend="${esc(x.id)}">Remove</button></span>
+      </div>`;
+    }).join('');
     // Key problems first, then updates, then the rest, each group by name.
     const rank = (s) => { const st = evaluate(s).status; return ['low', 'nokey', 'bad'].includes(st) ? 0 : updateFor(s.id, s.version) ? 1 : 2; };
     const ids = Object.keys(seen).sort((a, b) => rank(seen[a]) - rank(seen[b]) || String(seen[a].name).localeCompare(String(seen[b].name)));
+    const wire = () => {
+      box.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openPage(b.dataset.open, '')));
+      box.querySelectorAll('[data-unpend]').forEach((b) => b.addEventListener('click', () => { delete pending[b.dataset.unpend]; writeJSON(PENDING, pending); renderScripts(); }));
+    };
     if (!ids.length) {
-      box.innerHTML = `<div class="${NS}-muted">None of your Fat Frog scripts are installed yet.</div>`;
+      box.innerHTML = pendingHTML || `<div class="${NS}-muted">None of your Fat Frog scripts are installed yet.</div>`;
+      wire();
       return;
     }
-    box.innerHTML = ids.map((id) => {
+    box.innerHTML = pendingHTML + ids.map((id) => {
       const s = seen[id];
       const on = live.has(id);
       const when = s.lastSeen ? new Date(s.lastSeen).toLocaleDateString() : '';
@@ -1294,7 +1324,7 @@
         <button class="${NS}-btn sm" data-open="${esc(id)}">Settings</button>
       </div>`;
     }).join('');
-    box.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openPage(b.dataset.open, '')));
+    wire();
   }
 
   function wireModal(m) {
