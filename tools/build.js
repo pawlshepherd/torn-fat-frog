@@ -43,7 +43,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const CHECK = process.argv.includes('--check');
 const REPO_RAW = 'https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/';
-const HUB_FILE = 'scripts/fat-frog-hub.user.js';
+const HUB_FILE = 'scripts/fat-frog-lily-pad.user.js';
 const CLIENT_FILE = 'lib/fat-frog-hub-client.js';
 const SCRIPT_DIRS = ['scripts']; // examples/ held Fat Frog Demo, removed 11 Dec 2026
 

@@ -3,9 +3,9 @@
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.13.0",
-      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-hub.user.js",
-      "notes": "The hub is now called Lily Pad, with a new lily pad icon. Every public script has a Details page (description, screenshots, API key needs and terms): before you install it, and as a Details tab in its settings afterwards. Update check works again (it uses your script app's own download tool, which Torn's page rules don't block). Optional API keys show an \"Optional <level> key\" tag instead of a warning; the key box only appears when a script isn't covered; a script's settings page links to a page where it runs.",
+      "version": "0.13.1",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
+      "notes": "The hub is now called Lily Pad (new file name: fat-frog-lily-pad.user.js), with a new lily pad icon. Every public script has a Details page (description, screenshots, API key needs and terms): before you install it, and as a Details tab in its settings afterwards. Update check works again (it uses your script app's own download tool, which Torn's page rules don't block). Optional API keys show an \"Optional <level> key\" tag instead of a warning; the key box only appears when a script isn't covered; a script's settings page links to a page where it runs.",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",

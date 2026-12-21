@@ -1,6 +1,6 @@
 # Fat Frog Hub — connection protocol (v1)
 
-All of pawl's Torn scripts use the Fat Frog branding. The hub script is `scripts/fat-frog-hub.user.js` (v0.13.0). It runs with @grant none on www.torn.com and supports Tampermonkey, Torn PDA and the Torn app.
+All of pawl's Torn scripts use the Fat Frog branding. The hub script is `scripts/fat-frog-lily-pad.user.js` (Lily Pad, script id `fat-frog-hub`). It runs with @grant none on www.torn.com and supports Tampermonkey, Torn PDA and the Torn app.
 Scripts connect by pasting in the `FatFrogHubClient()` helper from `lib/fat-frog-hub-client.js`. Every script must still work when the hub isn't installed.
 
 ## Shared storage

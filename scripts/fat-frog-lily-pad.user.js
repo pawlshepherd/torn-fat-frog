@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.0
+// @version      0.13.1
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -11,12 +11,12 @@
 // @grant        unsafeWindow
 // @connect      raw.githubusercontent.com
 // @license      MIT
-// @downloadURL  https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-hub.user.js
-// @updateURL    https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-hub.user.js
+// @downloadURL  https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js
+// @updateURL    https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes The hub is now called Lily Pad, with a new lily pad icon. Every public script has a Details page (description, screenshots, API key needs and terms): before you install it, and as a Details tab in its settings afterwards. Update check works again (it uses your script app's own download tool, which Torn's page rules don't block). Optional API keys show an "Optional <level> key" tag instead of a warning; the key box only appears when a script isn't covered; a script's settings page links to a page where it runs.
+// @fatfrog-notes The hub is now called Lily Pad (new file name: fat-frog-lily-pad.user.js), with a new lily pad icon. Every public script has a Details page (description, screenshots, API key needs and terms): before you install it, and as a Details tab in its settings afterwards. Update check works again (it uses your script app's own download tool, which Torn's page rules don't block). Optional API keys show an "Optional <level> key" tag instead of a warning; the key box only appears when a script isn't covered; a script's settings page links to a page where it runs.
 // ==/UserScript==
 
 /*
@@ -60,7 +60,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.0';
+  const VERSION = '0.13.1';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
