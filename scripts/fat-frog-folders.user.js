@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Folders
 // @namespace    fatfrog.torn.fat-frog-folders
-// @version      0.9.0
+// @version      0.9.1
 // @author       pawl [1821105], with claude.ai
 // @description  Groups the mobile "Topbar (legacy)" menu buttons into labelled folders, adds custom Torn links, set up from a folder or button's own long-press menu (shown in Lily Pad if installed, or on the General settings page if not). Uses Torn's own buttons, so badges and alerts keep working. Connects to Lily Pad. No network requests.
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   folders
 // @fatfrog-icon folders
 // @fatfrog-summary Groups the mobile menu into folders
-// @fatfrog-notes Listed in Lily Pad only, not in each page's Fat Frog picker (site-wide script); settings open from a folder or button's long-press menu. Brought up to the Details-page standard; on-screen "Hub" wording renamed to "Lily Pad".
+// @fatfrog-notes A folder holding the Fat Frog menu button now shows a green dot when Lily Pad has new scripts to see, alongside its existing red/blue alert dot.
 // @fatfrog-page            Everywhere
 // @fatfrog-key             none
 // @fatfrog-tos-storage     Only locally (your folders, links and layout choices, in this browser)
@@ -39,7 +39,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.9.0';
+  const VERSION = '0.9.1';
   const CFG_KEY = 'tmbg-config-v1';
   const KNOWN_KEY = 'tmbg-known-v1';
   const SCROLL_KEY = 'tmbg-scroll';
@@ -712,6 +712,17 @@
     return FATFROG_ALERT_COLOUR[a] || null;
   }
 
+  // Lily Pad 0.13.6+ also marks that same menu button data-fatfrog-new="<count>" while there
+  // are new public scripts the player hasn't seen yet. That's a separate fact from the alert
+  // above (key problem / update available), so it always gets its own dot, never replacing it.
+  const FATFROG_NEW_COLOUR = '#4CC261';
+  function fatFrogNewOf(slide) {
+    if (!slide) return null;
+    const el = slide.matches('[data-fatfrog-hub="menu"]') ? slide : slide.querySelector('[data-fatfrog-hub="menu"][data-fatfrog-new]');
+    const n = el && parseInt(el.getAttribute('data-fatfrog-new'), 10);
+    return Number.isFinite(n) && n > 0 ? FATFROG_NEW_COLOUR : null;
+  }
+
   function updateIndicators(items) {
     const w = bar.w;
     if (!w) return;
@@ -733,6 +744,8 @@
         // number), while blue never carries one - so green never draws a dot, only the number.
         if (st && st.colourStem) { if (st.colourStem !== 'green') dotColours.set(st.colour, true); }
         else { const ff = fatFrogAlertOf(s); if (ff) dotColours.set(ff, true); }
+        const fn = fatFrogNewOf(s);
+        if (fn) dotColours.set(fn, true);
         if (st && st.count > 0) {
           total += st.count;
           if (!numColour) numColour = st.badgeColour || COLOUR_FALLBACK.green;
@@ -1059,13 +1072,13 @@
           const nodes = [...m.addedNodes, ...m.removedNodes].filter((n) => n.nodeType === 1);
           if (nodes.length && nodes.every((n) => isOurs(n) || /contextMenu/.test(n.className))) continue;
         } else if (m.type === 'attributes' && m.attributeName === 'class' && m.target.classList && (m.target.classList.contains('swiper-slide') || /contextMenu/.test(m.target.className))) {
-          continue; // Swiper rewrites slide classes constantly (a data-fatfrog-alert change still falls through)
+          continue; // Swiper rewrites slide classes constantly (a data-fatfrog-alert/-new change still falls through)
         }
         relevant = true;
       }
       if (relevant) ensureSoon();
     });
-    bar.wrapObs.observe(w, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-fatfrog-alert'], characterData: true });
+    bar.wrapObs.observe(w, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-fatfrog-alert', 'data-fatfrog-new'], characterData: true });
   }
 
   // Swipe-vs-tap tracking. Swiper only swallows the click that follows a swipe while its
@@ -2164,7 +2177,7 @@
   const hub = FatFrogHubClient({
     id: 'folders',
     name: 'Fat Frog Folders',
-    version: '0.9.0',
+    version: '0.9.1',
     access: '',
     reason: "Doesn't use an API key; works only from the page you're viewing",
     hasOwnKey: false,

@@ -171,9 +171,9 @@
     },
     "folders": {
       "name": "Fat Frog Folders",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-folders.user.js",
-      "notes": "Listed in Lily Pad only, not in each page's Fat Frog picker (site-wide script); settings open from a folder or button's long-press menu. Brought up to the Details-page standard; on-screen \"Hub\" wording renamed to \"Lily Pad\".",
+      "notes": "A folder holding the Fat Frog menu button now shows a green dot when Lily Pad has new scripts to see, alongside its existing red/blue alert dot.",
       "description": "Groups the mobile menu into folders",
       "visibility": "public",
       "icon": "folders",
