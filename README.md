@@ -19,7 +19,6 @@ Start with **Lily Pad**, the jumping-off point for every Fat Frog script: one pl
 | Fat Frog Media | Pictures, GIFs and YouTube in chat, full-screen viewer, imgur fix, ImgBB uploads | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-media.user.js) |
 | Fat Frog Medical | Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-medical.user.js) |
 | Fat Frog Panic | One-click cash deposits and an attack-aware panic button | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-panic.user.js) |
-| Fat Frog Reviver | Fast revive buttons and a one-press Revive bar for the hospital list and profiles, with per-faction contract minimums | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-reviver.user.js) |
 | Fat Frog Russian Roulette | Daily profit/loss, match countdowns, all-cash bet and confirm button helper (optional key) | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-russian-roulette.user.js) |
 | Fat Frog Status | Hides chosen status icons from your sidebar | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-status.user.js) |
 

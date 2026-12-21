@@ -169,46 +169,6 @@
         "details": "details/fat-frog-filters.md"
       }
     },
-    "fat-frog-reviver": {
-      "name": "Fat Frog Reviver",
-      "version": "0.9.0",
-      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-reviver.user.js",
-      "notes": "The \"You take a trip down to the hospital\" message is hidden on the hospital page (switch it back on in the Hospital tab). Faction contracts by ID or name; skip early discharge patients.",
-      "description": "Fast revive buttons and a one-press Revive bar for the hospital list and profiles, with per-faction contract minimums",
-      "visibility": "public",
-      "iconPath": "M52 58h16v14h14v16H68v14H52V88H38V72h14Z",
-      "about": {
-        "pages": [
-          {
-            "name": "Hospital",
-            "url": "https://www.torn.com/hospitalview.php"
-          },
-          {
-            "name": "Profiles",
-            "url": "https://www.torn.com/profiles.php"
-          }
-        ],
-        "key": {
-          "level": "minimal",
-          "optional": true,
-          "why": "Reads your faction perks to work out what a revive costs you in energy, and looks up a faction by name or ID when you add a contract",
-          "selections": [
-            "user.perks",
-            "faction.basic",
-            "faction.search"
-          ]
-        },
-        "tos": {
-          "storage": "Only locally (settings, contracts, energy cost)",
-          "sharing": "Nobody",
-          "purpose": "Personal gain (faster revive actions in Torn)",
-          "key": "Not stored / Not shared (optional: the Lily Pad key is used)",
-          "level": "Minimal (optional; your faction perks, faction names)"
-        },
-        "sites": [],
-        "details": "details/fat-frog-reviver.md"
-      }
-    },
     "folders": {
       "name": "Fat Frog Folders",
       "version": "0.9.0",

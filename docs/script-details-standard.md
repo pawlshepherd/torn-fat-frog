@@ -43,7 +43,7 @@ Each line's value must fit on that one header line. Don't use `|` inside a value
 
 ## 2. Description file: `details/<id>.md`
 
-One file per script, named with its `@fatfrog-id` (e.g. `details/bust.md`, `details/fat-frog-reviver.md`). Lily Pad downloads it from GitHub only when someone opens the Details page.
+One file per script, named with its `@fatfrog-id` (e.g. `details/bust.md`, `details/folders.md`). Lily Pad downloads it from GitHub only when someone opens the Details page.
 
 **Content** (aim for 60 to 300 words; the build warns under 40):
 1. An opening paragraph: what the script does and why someone would want it, in plain words. Don't repeat the one-line `@fatfrog-summary`, which is already shown above it.
