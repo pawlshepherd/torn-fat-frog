@@ -3,9 +3,9 @@
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.13.5",
+      "version": "0.13.6",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "A script with an update now has a blue strip in Your scripts, with what's new and an Update button.",
+      "notes": "New Fat Frog scripts are flagged: a \"new\" badge on the More Fat Frog scripts list, and a green dot on the menu button (can be turned off).",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",

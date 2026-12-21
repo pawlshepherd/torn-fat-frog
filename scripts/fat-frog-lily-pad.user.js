@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.5
+// @version      0.13.6
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes A script with an update now has a blue strip in Your scripts, with what's new and an Update button.
+// @fatfrog-notes New Fat Frog scripts are flagged: a "new" badge on the More Fat Frog scripts list, and a green dot on the menu button (can be turned off).
 // ==/UserScript==
 
 /*
@@ -60,7 +60,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.5';
+  const VERSION = '0.13.6';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -72,6 +72,7 @@
   const IS_PDA = !PDA_KEY.includes('#');
   const RECHECK_MS = 12 * 60 * 60 * 1000;
   const LATEST = 'fatfrog:hub:latest';
+  const KNOWN = 'fatfrog:hub:known';     // { ids: [...] } public scripts you've already been shown
   const PENDING = 'fatfrog:hub:pending'; // { id: time } scripts whose Install button was pressed, until they first run
   const HUB_ID = 'fat-frog-hub';
   const MANIFEST_URL = 'https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/versions.json';
@@ -91,6 +92,7 @@
     timeFormat: 'tct',      // 'tct' = Torn City Time (UTC) · 'local' = your device time
     menuPosition: 'last',   // 'first' | 'last' in the menu bar
     checkUpdates: true,
+    newScriptDot: true,     // green dot on the menu button when a new public script is released
     updated: 0
   };
 
@@ -123,6 +125,18 @@
   // A script only tells Lily Pad it exists when it runs, on one of its own pages. So a script you've just
   // installed is remembered here, from its Install button, and shown as "Installing" until it first runs.
   // Dropped after 7 days, or when you tap Remove.
+  // New scripts: the public scripts Lily Pad has already shown you. The first check records everything
+  // already released, so only scripts released after that count as new. Opening the More Fat Frog scripts
+  // list marks everything in it as seen.
+  let known = readJSON(KNOWN, null);
+  const catalogueIds = () => Object.keys(latest.scripts || {}).filter((id) => id !== HUB_ID && !seen[id] && !pending[id] && latest.scripts[id].install);
+  const newIds = () => (known && Array.isArray(known.ids) ? catalogueIds().filter((id) => !known.ids.includes(id)) : []);
+  function markKnown() {
+    const ids = Object.keys(latest.scripts || {});
+    if (known && ids.every((id) => known.ids.includes(id))) return;
+    known = { ids: Array.from(new Set(((known && known.ids) || []).concat(ids))) };
+    writeJSON(KNOWN, known);
+  }
   let pending = readJSON(PENDING, {});
   Object.keys(pending).forEach((id) => { if (!(Date.now() - pending[id] < 7 * 864e5)) delete pending[id]; });
   const markPending = (id) => { if (id && !seen[id]) { pending[id] = Date.now(); writeJSON(PENDING, pending); } };
@@ -327,6 +341,7 @@
         };
       });
       latest = { checked: Date.now(), scripts, error: '', via: got.via };
+      if (!known) { known = { ids: Object.keys(scripts) }; writeJSON(KNOWN, known); } // first check: nothing is new
     } catch (e) {
       latest = Object.assign({}, latest, { checked: Date.now(), error: String(e.message || e) });
     }
@@ -467,6 +482,7 @@
   window.addEventListener('storage', (e) => {
     if (e.key === STORE) { state = Object.assign({}, DEFAULTS, readJSON(STORE, {})); applyAccent(); ensureLauncher(); updateAlert(); if (isOpen() && !page) renderModal(); }
     if (e.key === LATEST) { latest = readJSON(LATEST, latest); markLauncher(); if (isOpen() && !page) renderModal(); }
+    if (e.key === KNOWN) { known = readJSON(KNOWN, null); markLauncher(); if (isOpen() && !page) renderModal(); }
     if (e.key === PENDING) { pending = readJSON(PENDING, {}); if (isOpen() && !page) renderModal(); }
     if (e.key === SEEN) { seen = readJSON(SEEN, {}); updateAlert(); if (isOpen() && !page) renderModal(); }
   });
@@ -597,6 +613,7 @@
       #${NS}-modal details.${NS}-terms:not([open]){gap:0}
       #${NS}-modal details.${NS}-keysec>summary .${NS}-muted{margin-left:auto;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       #${NS}-modal a{color:var(--ffh-accent)}
+      .${NS}-newdot{position:absolute;top:2px;left:50%;margin-left:7px;width:8px;height:8px;border-radius:50%;background:#4CC261;box-shadow:0 0 0 2px #222;pointer-events:none;z-index:2}
       .${NS}-alertdot{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 0 2px #222}
       .${NS}-alertdot.upd{background:#4dabf7}
       .${NS}-upd{display:inline-block;font-size:11px;line-height:18px;padding:0 8px;border-radius:9px;background:#1c3550;color:#a5d8ff;text-decoration:none;white-space:nowrap}
@@ -846,6 +863,12 @@
       if (a) a.setAttribute('aria-label', kind === 'bad' ? 'Lily Pad needs attention' : kind === 'update' ? 'Fat Frog update available' : 'Lily Pad');
       // For other scripts (e.g. Mobile Menu Folders): data-fatfrog-alert="bad" | "update", absent when fine.
       if (kind) btn.setAttribute('data-fatfrog-alert', kind); else btn.removeAttribute('data-fatfrog-alert');
+      // New script released: a small green dot on the frog, alongside any red or blue colouring.
+      const hasNew = state.newScriptDot !== false && newIds().length > 0;
+      let dot = btn.querySelector('.' + NS + '-newdot');
+      if (hasNew && !dot && a) { dot = document.createElement('span'); dot.className = NS + '-newdot'; dot.setAttribute('aria-hidden', 'true'); a.appendChild(dot); }
+      if (!hasNew && dot) dot.remove();
+      if (hasNew) btn.setAttribute('data-fatfrog-new', String(newIds().length)); else btn.removeAttribute('data-fatfrog-new');
     }
     if (kind !== lastKind) {
       lastKind = kind;
@@ -1144,6 +1167,8 @@
           <div class="ctl"><select class="${NS}-sel" id="${NS}-pos" data-set="menuPosition">${opt('first', state.menuPosition, 'First')}${opt('last', state.menuPosition, 'Last')}</select></div></div>
         <div class="${NS}-row set"><label for="${NS}-upd">Check for updates daily</label>
           <div class="ctl"><button class="${NS}-btn sm" data-act="checknow">Check now</button><input type="checkbox" id="${NS}-upd" data-set="checkUpdates"${state.checkUpdates ? ' checked' : ''}></div></div>
+        <div class="${NS}-row set"><label for="${NS}-newdot">Show an alert dot in the menu when a new script is released</label>
+          <div class="ctl"><input type="checkbox" id="${NS}-newdot" data-set="newScriptDot"${state.newScriptDot !== false ? ' checked' : ''}></div></div>
         <div class="${NS}-muted" id="${NS}-updstatus">${updateStatusText()}</div>
       </div>
 
@@ -1279,16 +1304,17 @@
 
   // Public Fat Frog scripts from the version list that aren't installed here.
   function catalogueHTML() {
+    const fresh = newIds();
     const list = Object.keys(latest.scripts || {})
       .filter((id) => id !== HUB_ID && !seen[id] && !pending[id] && latest.scripts[id].install)
       .map((id) => Object.assign({ id }, latest.scripts[id]))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => (fresh.includes(b.id) - fresh.includes(a.id)) || a.name.localeCompare(b.name));
     if (!list.length) return '';
     return `<details class="${NS}-more"${moreOpen ? ' open' : ''}>
-      <summary><b>More Fat Frog scripts</b><span class="${NS}-muted">${list.length} not installed</span></summary>
+      <summary><b>More Fat Frog scripts</b><span class="${NS}-muted">${list.length} not installed</span>${fresh.length && !moreOpen ? `<span class="${NS}-tag ok">${fresh.length} new</span>` : ''}</summary>
       <div class="${NS}-list">${list.map((x) => `<div class="${NS}-script dim">
         ${frogIcon(x, 34)}
-        <div class="n"><div><b>${esc(x.name)}</b> <span class="${NS}-muted">v${esc(x.version)}</span></div>
+        <div class="n"><div><b>${esc(x.name)}</b> <span class="${NS}-muted">v${esc(x.version)}</span>${fresh.includes(x.id) ? ` <span class="${NS}-tag ok">New</span>` : ''}</div>
           ${x.description ? `<div class="${NS}-muted">${esc(x.description)}</div>` : ''}</div>
         ${x.about ? `<button class="${NS}-btn sm" data-about="${esc(x.id)}">Details</button>`
           : `<a class="${NS}-btn sm primary" data-install="${esc(x.id)}" href="${esc(x.install)}" target="_blank" rel="noopener">Install</a>`}
@@ -1310,7 +1336,9 @@
     if (moreBox) {
       moreBox.innerHTML = catalogueHTML();
       const d = moreBox.querySelector('details');
-      if (d) d.addEventListener('toggle', () => { moreOpen = d.open; });
+      // Opening the list counts as seeing every script in it: the New tags stay until Lily Pad is redrawn,
+      // and the badge and menu dot go.
+      if (d) d.addEventListener('toggle', () => { moreOpen = d.open; if (d.open) { markKnown(); markLauncher(); const b = d.querySelector('summary .' + NS + '-tag'); if (b) b.remove(); } });
       moreBox.querySelectorAll('[data-about]').forEach((b) => b.addEventListener('click', () => { page = { about: b.dataset.about }; renderPage(); }));
       moreBox.querySelectorAll('[data-install]').forEach((a) => a.addEventListener('click', () => { markPending(a.dataset.install); setTimeout(renderScripts, 0); }));
     }
