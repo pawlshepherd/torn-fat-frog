@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Russian Roulette
 // @namespace    fatfrog.torn.russian-roulette
-// @version      0.9.0
+// @version      0.9.1
 // @description  Russian Roulette helper: today's profit or loss in place of the page title (from the page, or exactly from your Torn logs with an optional key), countdowns on lobby matches, your bet filled with all your cash, the confirm button under your finger, and optional hiding of Acts of Courage.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=russianRoulette*
@@ -13,7 +13,16 @@
 // @fatfrog-id   russian-roulette
 // @fatfrog-icon M40 77a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM60 67h0M68.7 72h0M68.7 82h0M60 87h0M51.3 82h0M51.3 72h0
 // @fatfrog-summary Daily profit/loss, match countdowns, all-cash bet and confirm button helper (optional key)
-// @fatfrog-notes First Fat Frog version.
+// @fatfrog-notes Details page in Lily Pad, and settings now say "Lily Pad key".
+// @fatfrog-page            Russian Roulette | https://www.torn.com/page.php?sid=russianRoulette
+// @fatfrog-key             full optional
+// @fatfrog-key-why         Reads your Russian Roulette win and loss log entries to work out today's exact profit or loss, including games played on other devices
+// @fatfrog-key-selections  user.log
+// @fatfrog-tos-storage     Only locally (today's total, your settings and any own key, in this browser)
+// @fatfrog-tos-sharing     Nobody
+// @fatfrog-tos-purpose     Public community tools (your own daily Russian Roulette profit/loss)
+// @fatfrog-tos-key         Stored / Used only for automation (own key, in this browser only); the Lily Pad key isn't stored by this script
+// @fatfrog-tos-level       Full, optional (or Custom with user.log); only Russian Roulette win and loss log entries are read
 // ==/UserScript==
 
 /*
@@ -39,13 +48,12 @@
  * - MutationObservers only read the page and change layout/inputs locally. Nothing is clicked.
  *
  * TERMS OF SERVICE
- *   Data Storage:          Only locally (today's total and your settings, in this browser)
+ *   (Same wording as the @fatfrog-tos-* header lines and the table in the script's settings.)
+ *   Data Storage:          Only locally (today's total, your settings and any own key, in this browser)
  *   Data Sharing:          Nobody
  *   Purpose of Use:        Public community tools (your own daily Russian Roulette profit/loss)
- *   Key Storage & Sharing: Optional. Not stored when using the hub's key; your own key, if you
- *                          enter one, is stored locally and not shared
- *   Key Access Level:      Optional. Full, or Custom with the user "log" selection (only Russian
- *                          Roulette win/loss log entries are read)
+ *   Key Storage & Sharing: Stored / Used only for automation (own key, in this browser only); the Lily Pad key isn't stored by this script
+ *   Key Access Level:      Full, optional (or Custom with user.log); only Russian Roulette win and loss log entries are read
  */
 
 (function () {
@@ -59,7 +67,7 @@
     hideTitle: true,     // hide the words "Russian Roulette" (the frog and the total stay)
     timers: true,        // countdowns on open matches in the lobby
     hideAoc: false,      // hide the x2/x3 Acts of Courage buttons
-    keyUse: 'none',      // optional API key: 'none' | 'shared' (hub key) | 'own'
+    keyUse: 'none',      // optional API key: 'none' | 'shared' (Lily Pad key) | 'own'
     apiKey: '',          // own key, only used when keyUse is 'own'
     autoBet: true,       // fill the bet box with all your cash
     moveConfirm: true,   // move the confirm button to where you tapped
@@ -556,7 +564,7 @@
   const hub = FatFrogHubClient({
     id: 'russian-roulette',
     name: 'Fat Frog Russian Roulette',
-    version: '0.9.0',
+    version: '0.9.1',
     access: 'full',
     selections: { user: ['log'] },
     keyOptional: true,
@@ -675,11 +683,12 @@
     ownRow.style.display = s.keyUse === 'own' ? '' : 'none';
     const tos = mk('div');
     tos.style.cssText = 'display:grid;grid-template-columns:auto 1fr;border:1px solid #3a3a3a;border-radius:5px;overflow:hidden;font-size:11px';
-    [['Data Storage', 'Only locally (today\'s total, in this browser)'],
+    // Same wording as the @fatfrog-tos-* header lines (Lily Pad's Details page shows those).
+    [['Data Storage', "Only locally (today's total, your settings and any own key, in this browser)"],
      ['Data Sharing', 'Nobody'],
      ['Purpose of Use', 'Public community tools (your own daily Russian Roulette profit/loss)'],
-     ['Key Storage & Sharing', 'Hub key: not stored by this script. Own key: stored locally / not shared'],
-     ['Key Access Level', 'Full, or Custom with the user "log" selection. Only your Russian Roulette win and loss log entries are read.']]
+     ['Key Storage & Sharing', "Stored / Used only for automation (own key, in this browser only); the Lily Pad key isn't stored by this script"],
+     ['Key Access Level', 'Full, optional (or Custom with user.log); only Russian Roulette win and loss log entries are read']]
       .forEach(([k, v]) => {
         const a = mk('div', '', k); a.style.cssText = 'padding:5px 8px;border-top:1px solid #333;color:#999;background:#262626';
         const b = mk('div', '', v); b.style.cssText = 'padding:5px 8px;border-top:1px solid #333;color:#ccc';
@@ -688,7 +697,7 @@
     el.append(
       ui.group('Torn API key (optional)'),
       ui.note('With a key, today\'s total comes from your Torn logs, so it\'s exact and includes games played on other devices. Reading logs needs a Full key (or a custom key with "log").'),
-      ui.choice({ label: 'Key', options: [['none', 'None'], ['shared', 'Hub key'], ['own', 'Own key']], value: s.keyUse,
+      ui.choice({ label: 'Key', options: [['none', 'None'], ['shared', 'Lily Pad key'], ['own', 'Own key']], value: s.keyUse,
         onChange: (v) => {
           save({ keyUse: v });
           ownRow.style.display = v === 'own' ? '' : 'none';

@@ -362,12 +362,37 @@
     },
     "russian-roulette": {
       "name": "Fat Frog Russian Roulette",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-russian-roulette.user.js",
-      "notes": "First Fat Frog version.",
+      "notes": "Details page in Lily Pad, and settings now say \"Lily Pad key\".",
       "description": "Daily profit/loss, match countdowns, all-cash bet and confirm button helper (optional key)",
       "visibility": "public",
-      "iconPath": "M40 77a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM60 67h0M68.7 72h0M68.7 82h0M60 87h0M51.3 82h0M51.3 72h0"
+      "iconPath": "M40 77a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM60 67h0M68.7 72h0M68.7 82h0M60 87h0M51.3 82h0M51.3 72h0",
+      "about": {
+        "pages": [
+          {
+            "name": "Russian Roulette",
+            "url": "https://www.torn.com/page.php?sid=russianRoulette"
+          }
+        ],
+        "key": {
+          "level": "full",
+          "optional": true,
+          "why": "Reads your Russian Roulette win and loss log entries to work out today's exact profit or loss, including games played on other devices",
+          "selections": [
+            "user.log"
+          ]
+        },
+        "tos": {
+          "storage": "Only locally (today's total, your settings and any own key, in this browser)",
+          "sharing": "Nobody",
+          "purpose": "Public community tools (your own daily Russian Roulette profit/loss)",
+          "key": "Stored / Used only for automation (own key, in this browser only); the Lily Pad key isn't stored by this script",
+          "level": "Full, optional (or Custom with user.log); only Russian Roulette win and loss log entries are read"
+        },
+        "sites": [],
+        "details": "details/russian-roulette.md"
+      }
     },
     "status": {
       "name": "Fat Frog Status",
