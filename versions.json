@@ -1,23 +1,403 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-21",
   "scripts": {
     "fat-frog-hub": {
-      "name": "Fat Frog Hub",
-      "version": "0.8.0",
+      "name": "Fat Frog Lily Pad",
+      "version": "0.13.0",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-hub.user.js",
-      "notes": "Only public scripts are listed; private and invite-only scripts connect once installed.",
+      "notes": "The hub is now called Lily Pad, with a new lily pad icon. Every public script has a Details page (description, screenshots, API key needs and terms): before you install it, and as a Details tab in its settings afterwards. Update check works again (it uses your script app's own download tool, which Torn's page rules don't block). Optional API keys show an \"Optional <level> key\" tag instead of a warning; the key box only appears when a script isn't covered; a script's settings page links to a page where it runs.",
+      "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",
-      "description": "Shared API key and settings for all Fat Frog scripts"
+      "iconPath": "M32 56H88A6 6 0 0 1 94 62V67A6 6 0 0 1 88 73H32A6 6 0 0 1 26 67V62A6 6 0 0 1 32 56ZM32 81H49A6 6 0 0 1 55 87V92A6 6 0 0 1 49 98H32A6 6 0 0 1 26 92V87A6 6 0 0 1 32 81ZM71 81H88A6 6 0 0 1 94 87V92A6 6 0 0 1 88 98H71A6 6 0 0 1 65 92V87A6 6 0 0 1 71 81Z"
     },
-    "fat-frog-demo": {
-      "name": "Fat Frog Demo",
-      "version": "1.0.0",
-      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/examples/fat-frog-demo.user.js",
-      "notes": "Test script for hub settings pages.",
+    "ah-search": {
+      "name": "Fat Frog AH Search",
+      "version": "0.4.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-ah-search.user.js",
+      "notes": "First release: search every live auction, View any result's page, Jump to time left, and optional page links at both ends. Uses your Lily Pad key.",
+      "description": "Search all live auctions and jump to auctions by time left",
       "visibility": "public",
-      "icon": "gear",
-      "description": "Test script for hub settings pages"
+      "iconPath": "M38 72a16 16 0 1 0 32 0a16 16 0 1 0 -32 0ZM66 84L82 98",
+      "about": {
+        "pages": [
+          {
+            "name": "Auction House",
+            "url": "https://www.torn.com/amarket.php#itemtab=weapons"
+          }
+        ],
+        "key": {
+          "level": "public",
+          "optional": false,
+          "why": "Loads the live auctions when you press Search, Reload or a Jump button",
+          "selections": [
+            "market.auctionhouse"
+          ]
+        },
+        "tos": {
+          "storage": "Only locally (your search filters and the auctions you loaded, on this device)",
+          "sharing": "Nobody",
+          "purpose": "Competitive advantage (finding auctions to bid on)",
+          "key": "Stored / Used only for automation (uses your Lily Pad key; without Lily Pad, your own key is kept on this device)",
+          "level": "Public (market.auctionhouse)"
+        },
+        "sites": [],
+        "details": "details/ah-search.md"
+      }
+    },
+    "balance": {
+      "name": "Fat Frog Balance",
+      "version": "0.9.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-balance.user.js",
+      "notes": "First release",
+      "description": "Stock buy/sell by cash amount; trade, PI vault and company vault money boxes auto-filled to max, with custom buttons",
+      "visibility": "public",
+      "iconPath": "M60 56V98M44 98H76M30 64H90M30 64L22 82H38ZM90 64L82 82H98Z",
+      "about": {
+        "pages": [
+          {
+            "name": "Trade",
+            "url": "https://www.torn.com/trade.php"
+          },
+          {
+            "name": "Stock market",
+            "url": "https://www.torn.com/page.php?sid=stocks"
+          },
+          {
+            "name": "PI vault",
+            "url": "https://www.torn.com/properties.php#/p=options&tab=vault"
+          },
+          {
+            "name": "Company vault",
+            "url": "https://www.torn.com/companies.php?step=your&type=1"
+          }
+        ],
+        "key": {
+          "level": "none",
+          "optional": false
+        },
+        "tos": {
+          "storage": "Only locally (your button list and on/off settings, in this browser)",
+          "sharing": "Nobody",
+          "purpose": "Public community tools",
+          "key": "Not stored / Not shared (no API key used)",
+          "level": "None (no API key used)"
+        },
+        "sites": [],
+        "details": "details/balance.md"
+      }
+    },
+    "bust": {
+      "name": "Fat Frog Bust",
+      "version": "0.4.1",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-bust.user.js",
+      "notes": "New Bail button next to Bust (half width each, order of your choice): bails the cheapest prisoner under your maximum bail. Either button can be turned off. The bar also shows on jailed players' profiles.",
+      "description": "One-press busting and bailing, with success chance, bust penalty and a pause when odds drop",
+      "visibility": "public",
+      "iconPath": "M41 76H79a5 5 0 0 1 5 5V93a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V81a5 5 0 0 1 5-5ZM47 76V68a12 12 0 0 1 23-5M60 84V90",
+      "about": {
+        "pages": [
+          {
+            "name": "Jail",
+            "url": "https://www.torn.com/jailview.php"
+          },
+          {
+            "name": "Profiles of jailed players",
+            "url": "https://www.torn.com/profiles.php"
+          }
+        ],
+        "key": {
+          "level": "custom",
+          "optional": false,
+          "why": "Reads your level and perks (success chance, nerve per bust, bail discounts) and your bust log (bust penalty). Bail works without it",
+          "selections": [
+            "user.basic",
+            "user.perks",
+            "user.log"
+          ]
+        },
+        "tos": {
+          "storage": "Only locally (settings; your recent bust times, level and perks)",
+          "sharing": "Nobody",
+          "purpose": "Competitive advantage (bust odds, faster busting and bailing)",
+          "key": "Stored / Used only for automation (this script's own key, on this device; never shared)",
+          "level": "Custom (user basic, perks, log)"
+        },
+        "sites": [],
+        "details": "details/bust.md"
+      }
+    },
+    "fat-frog-filters": {
+      "name": "Fat Frog Filters",
+      "version": "0.12.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-filters.user.js",
+      "notes": "A Details page in Lily Pad, and the Terms of Service in the script's Data settings; no more message box above the cars when joining a race (it moved the page); text conditions can match any of several words (\"Enfield, ArmaLite\"); auctions you've bid on are never hidden; optional page links at both ends of the Auction House list.",
+      "description": "Hide and highlight races, hospital, bounty and auction rows with your own rules",
+      "visibility": "public",
+      "iconPath": "M28 58H92L68 81V98L52 90V81Z",
+      "about": {
+        "pages": [
+          {
+            "name": "Raceway",
+            "url": "https://www.torn.com/page.php?sid=racing"
+          },
+          {
+            "name": "Hospital",
+            "url": "https://www.torn.com/hospitalview.php"
+          },
+          {
+            "name": "Bounties",
+            "url": "https://www.torn.com/bounties.php"
+          },
+          {
+            "name": "Auction House",
+            "url": "https://www.torn.com/amarket.php"
+          }
+        ],
+        "key": {
+          "level": "none",
+          "optional": false
+        },
+        "tos": {
+          "storage": "Only locally (your rules and settings, in this browser)",
+          "sharing": "Nobody",
+          "purpose": "Personal gain (finding races and the right car; sorting the hospital, bounty and auction lists)",
+          "key": "Not stored / Not shared (no API key used)",
+          "level": "None (no API key used)"
+        },
+        "sites": [],
+        "details": "details/fat-frog-filters.md"
+      }
+    },
+    "fat-frog-reviver": {
+      "name": "Fat Frog Reviver",
+      "version": "0.9.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-reviver.user.js",
+      "notes": "The \"You take a trip down to the hospital\" message is hidden on the hospital page (switch it back on in the Hospital tab). Faction contracts by ID or name; skip early discharge patients.",
+      "description": "Fast revive buttons and a one-press Revive bar for the hospital list and profiles, with per-faction contract minimums",
+      "visibility": "public",
+      "iconPath": "M52 58h16v14h14v16H68v14H52V88H38V72h14Z",
+      "about": {
+        "pages": [
+          {
+            "name": "Hospital",
+            "url": "https://www.torn.com/hospitalview.php"
+          },
+          {
+            "name": "Profiles",
+            "url": "https://www.torn.com/profiles.php"
+          }
+        ],
+        "key": {
+          "level": "minimal",
+          "optional": true,
+          "why": "Reads your faction perks to work out what a revive costs you in energy, and looks up a faction by name or ID when you add a contract",
+          "selections": [
+            "user.perks",
+            "faction.basic",
+            "faction.search"
+          ]
+        },
+        "tos": {
+          "storage": "Only locally (settings, contracts, energy cost)",
+          "sharing": "Nobody",
+          "purpose": "Personal gain (faster revive actions in Torn)",
+          "key": "Not stored / Not shared (optional: the Lily Pad key is used)",
+          "level": "Minimal (optional; your faction perks, faction names)"
+        },
+        "sites": [],
+        "details": "details/fat-frog-reviver.md"
+      }
+    },
+    "folders": {
+      "name": "Fat Frog Folders",
+      "version": "0.9.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-folders.user.js",
+      "notes": "Listed in Lily Pad only, not in each page's Fat Frog picker (site-wide script); settings open from a folder or button's long-press menu. Brought up to the Details-page standard; on-screen \"Hub\" wording renamed to \"Lily Pad\".",
+      "description": "Groups the mobile menu into folders",
+      "visibility": "public",
+      "icon": "folders",
+      "iconPath": "M28 63a6 6 0 0 1 6-6h15l7 7h30a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6Z",
+      "about": {
+        "pages": [
+          {
+            "name": "Everywhere"
+          }
+        ],
+        "key": {
+          "level": "none",
+          "optional": false
+        },
+        "tos": {
+          "storage": "Only locally (your folders, links and layout choices, in this browser)",
+          "sharing": "Nobody",
+          "purpose": "Public community tools (organizing your own Torn menu)",
+          "key": "Not stored / Not shared (no API key used)",
+          "level": "None (no API key used)"
+        },
+        "sites": [],
+        "details": "details/folders.md"
+      }
+    },
+    "media": {
+      "name": "Fat Frog Media",
+      "version": "0.9.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-media.user.js",
+      "notes": "First release (replaces Fat Frog imgur)",
+      "description": "Pictures, GIFs and YouTube in chat, full-screen viewer, imgur fix, ImgBB uploads",
+      "visibility": "public",
+      "iconPath": "M36 58H84a6 6 0 0 1 6 6V92a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V64a6 6 0 0 1 6-6ZM38 91L52 77L62 87L69 80L82 91M77 68h0",
+      "about": {
+        "pages": [
+          {
+            "name": "Everywhere"
+          }
+        ],
+        "key": {
+          "level": "none",
+          "optional": false
+        },
+        "tos": {
+          "storage": "Only locally (settings and your ImgBB key, on this device)",
+          "sharing": "Nobody (uploads go to your own ImgBB account; anyone with a picture's link can see it)",
+          "purpose": "Public community tools (pictures and videos in chat, picture uploads)",
+          "key": "Not stored / Not shared (no Torn API key; your ImgBB key stays on this device and is sent only to ImgBB)",
+          "level": "None (no Torn API key used)"
+        },
+        "sites": [
+          {
+            "host": "proxy.duckduckgo.com",
+            "why": "Loads chat previews and imgur pictures so they show where their site is blocked (can be turned off)",
+            "tos": "https://duckduckgo.com/privacy"
+          },
+          {
+            "host": "i.ytimg.com",
+            "why": "YouTube thumbnails on chat previews (through the proxy unless that's turned off)",
+            "tos": "https://www.youtube.com/t/terms"
+          },
+          {
+            "host": "www.youtube.com",
+            "why": "Plays a YouTube link in the viewer, only when you tap its preview",
+            "tos": "https://www.youtube.com/t/terms"
+          },
+          {
+            "host": "api.imgbb.com",
+            "why": "Only when you press Upload: sends your pictures to your own ImgBB account",
+            "tos": "https://imgbb.com/tos"
+          }
+        ],
+        "details": "details/media.md"
+      }
+    },
+    "medical": {
+      "name": "Fat Frog Medical",
+      "version": "0.2.2",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-medical.user.js",
+      "notes": "Works on Torn's desktop sidebar as well as the phone one (reads hospital time and medical cooldown from both). Settings now say Lily Pad.",
+      "description": "Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown",
+      "visibility": "public",
+      "iconPath": "M50 60H70V72H82V88H70V100H50V88H38V72H50Z",
+      "about": {
+        "pages": [
+          {
+            "name": "Items",
+            "url": "https://www.torn.com/item.php"
+          },
+          {
+            "name": "Faction Armoury",
+            "url": "https://www.torn.com/factions.php?step=your#/tab=armoury"
+          }
+        ],
+        "key": {
+          "level": "minimal",
+          "optional": false,
+          "why": "Reads your medical items, effectiveness and life regeneration perks, life, hospital time and medical cooldown",
+          "selections": [
+            "user.perks",
+            "user.cooldowns",
+            "user.bars",
+            "user.profile",
+            "user.inventory"
+          ]
+        },
+        "tos": {
+          "storage": "Only locally (settings, and the last perks, cooldown, life, status and medical item counts read from the API or the armoury page)",
+          "sharing": "Nobody",
+          "purpose": "Competitive advantage (quicker medical item use that wastes less cooldown)",
+          "key": "Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)",
+          "level": "Minimal (user perks, cooldowns, bars, profile, inventory)"
+        },
+        "sites": [],
+        "details": "details/medical.md"
+      }
+    },
+    "panic": {
+      "name": "Fat Frog Panic",
+      "version": "0.9.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-panic.user.js",
+      "notes": "Fixes the panic button doing nothing on desktop Torn (it now finds the desktop sidebar's status icons), and says so when it can't tell where to deposit. Settings live in Lily Pad.",
+      "description": "One-click cash deposits and an attack-aware panic button",
+      "visibility": "public",
+      "iconPath": "M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100",
+      "about": {
+        "pages": [
+          {
+            "name": "Everywhere"
+          }
+        ],
+        "key": {
+          "level": "none",
+          "optional": false
+        },
+        "tos": {
+          "storage": "Only locally (your settings and Ghost trade ID, in this browser)",
+          "sharing": "Nobody",
+          "purpose": "Other (personal convenience: one-tap cash deposits)",
+          "key": "Not stored / Not shared (no API key used)",
+          "level": "None (no API key used)"
+        },
+        "sites": [],
+        "details": "details/panic.md"
+      }
+    },
+    "russian-roulette": {
+      "name": "Fat Frog Russian Roulette",
+      "version": "0.9.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-russian-roulette.user.js",
+      "notes": "First Fat Frog version.",
+      "description": "Daily profit/loss, match countdowns, all-cash bet and confirm button helper (optional key)",
+      "visibility": "public",
+      "iconPath": "M40 77a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM60 67h0M68.7 72h0M68.7 82h0M60 87h0M51.3 82h0M51.3 72h0"
+    },
+    "status": {
+      "name": "Fat Frog Status",
+      "version": "0.9.0",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-status.user.js",
+      "notes": "Works on Torn's desktop sidebar as well as the phone one. Now has a Details page in Lily Pad, and says Lily Pad instead of Fat Frog Hub.",
+      "description": "Hides chosen status icons from your sidebar",
+      "visibility": "public",
+      "icon": "eye",
+      "iconPath": "M24 77Q60 54 96 77Q60 100 24 77ZM51 77a9 9 0 1 0 18 0a9 9 0 1 0 -18 0",
+      "about": {
+        "pages": [
+          {
+            "name": "Everywhere"
+          }
+        ],
+        "key": {
+          "level": "none",
+          "optional": false
+        },
+        "tos": {
+          "storage": "Only locally (which icons you've hidden, and the names of icons it has seen on your sidebar)",
+          "sharing": "Nobody",
+          "purpose": "Public community tools (hides the sidebar status icons you choose)",
+          "key": "Not stored / Not shared (no API key is used)",
+          "level": "None (no API key used)"
+        },
+        "sites": [],
+        "details": "details/status.md"
+      }
     }
   }
 }

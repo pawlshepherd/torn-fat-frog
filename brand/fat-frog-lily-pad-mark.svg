@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
+  <!-- Lily Pad mark (formerly Fat Frog Hub): a lily pad on its own, no frog tile. Round leaf seen from above, notch cut towards the top right (45°), three veins. -->
+  <mask id="notch" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+    <rect width="120" height="120" fill="#FFFFFF"/>
+    <path d="M60 60L99 -10L130 21Z" fill="#000000"/>
+  </mask>
+  <g mask="url(#notch)">
+    <circle cx="60" cy="60" r="54" fill="#3BAA4F"/>
+    <path d="M60 60V98M60 60L33 87M60 60H22" fill="none" stroke="#1E7A39" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>
