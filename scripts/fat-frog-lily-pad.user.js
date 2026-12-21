@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.3
+// @version      0.13.4
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes A Lily Pad update now shows as a blue bar under the title, with what's new.
+// @fatfrog-notes The Shared API key section folds away: it starts closed when your key is fine, showing whose key it is, and opens by itself when something needs fixing.
 // ==/UserScript==
 
 /*
@@ -60,7 +60,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.3';
+  const VERSION = '0.13.4';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -595,6 +595,7 @@
       #${NS}-modal details.${NS}-terms>summary::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-left:2px}
       #${NS}-modal details.${NS}-terms[open]>summary::after{transform:rotate(45deg) translate(-2px,-2px)}
       #${NS}-modal details.${NS}-terms:not([open]){gap:0}
+      #${NS}-modal details.${NS}-keysec>summary .${NS}-muted{margin-left:auto;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       #${NS}-modal a{color:var(--ffh-accent)}
       .${NS}-alertdot{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 0 2px #222}
       .${NS}-alertdot.upd{background:#4dabf7}
@@ -896,6 +897,7 @@
   }
   function closeModal() {
     page = null;
+    keyOpen = null;
     const ov = document.getElementById(NS + '-overlay');
     if (ov) ov.remove();
     document.removeEventListener('keydown', onKey);
@@ -905,6 +907,17 @@
     if (page) { page = null; renderModal(); } else closeModal();
   }
 
+  // The Shared API key section folds away. It starts open when something needs doing (no key, a key that
+  // doesn't work, a script it doesn't cover) and closed otherwise; your own open/close is kept while the
+  // window is open.
+  let keyOpen = null;
+  const keyOpenNow = () => (keyOpen !== null ? keyOpen : !activeKey() || !currentInfo() || problems().length > 0);
+  function keySummary() {
+    if (!activeKey()) return 'not set';
+    const info = currentInfo();
+    if (!info) return state.keyError ? 'not working' : 'not checked yet';
+    return (problems().length ? '⚠ ' : '✓ ') + esc(info.name) + ' · ' + esc(info.access);
+  }
   function keyStatusText() {
     const src = keySource();
     if (src === 'none') return 'No key set. Scripts that need one will use their own key, if they have one.';
@@ -1087,8 +1100,8 @@
       <div class="${NS}-head"><div class="t">${hubMark(30)}<b><span style="color:${BRAND.bright}">Fat Frog</span> Lily Pad</b><small>v${VERSION}</small></div><button class="${NS}-x" data-act="close" aria-label="Close">×</button></div>
       ${hubUpdateHTML()}
 
-      <div class="${NS}-sec key">
-        <div class="${NS}-h">Shared API key</div>
+      <details class="${NS}-sec key ${NS}-terms ${NS}-keysec"${keyOpenNow() ? ' open' : ''}>
+        <summary><span class="${NS}-h">Shared API key</span><span class="${NS}-muted">${keySummary()}</span></summary>
         <div class="${NS}-row">
           <input class="${NS}-in" id="${NS}-key" type="password" autocomplete="off" spellcheck="false" maxlength="16"
             placeholder="${IS_PDA ? 'Optional: leave empty to use your PDA key' : '16-character API key'}" value="${esc(state.apiKey)}">
@@ -1101,7 +1114,7 @@
         <div class="${NS}-keyinfo"><div class="${NS}-status" id="${NS}-keystatus">${keyStatusText()}</div>
         <div class="${NS}-muted">Your key stays on this device and is only shared with your Fat Frog scripts. <a href="#${NS}-terms" data-act="terms">Terms of Service</a></div></div>
         ${needBox()}
-      </div>
+      </details>
 
       <div class="${NS}-sec">
         <div class="${NS}-h">Your scripts</div>
@@ -1341,6 +1354,8 @@
     const setStatus = (el, text, cls) => { el.className = `${NS}-status${cls ? ' ' + cls : ''}`; el.innerHTML = text; };
 
     m.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+    const ks = m.querySelector('.' + NS + '-keysec');
+    if (ks) ks.addEventListener('toggle', () => { keyOpen = ks.open; });
     m.querySelector('[data-act="terms"]').addEventListener('click', (e) => {
       e.preventDefault();
       const t = m.querySelector('#' + NS + '-terms');

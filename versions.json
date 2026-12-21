@@ -3,9 +3,9 @@
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.13.3",
+      "version": "0.13.4",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "A Lily Pad update now shows as a blue bar under the title, with what's new.",
+      "notes": "The Shared API key section folds away: it starts closed when your key is fine, showing whose key it is, and opens by itself when something needs fixing.",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",
