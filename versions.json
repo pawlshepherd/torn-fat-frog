@@ -201,7 +201,7 @@
     },
     "media": {
       "name": "Fat Frog Media",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-media.user.js",
       "notes": "First release (replaces Fat Frog imgur)",
       "description": "Pictures, GIFs and YouTube in chat, full-screen viewer, imgur fix, ImgBB uploads",

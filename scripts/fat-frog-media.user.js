@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Media
 // @namespace    fatfrog.torn.media
-// @version      0.9.0
+// @version      0.9.1
 // @description  Shows pictures, GIFs and YouTube links in Torn chat as previews you can open full screen, loads blocked pictures (like imgur in the UK) through DuckDuckGo's image proxy, and uploads pictures to your own ImgBB account. No Torn API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -1579,7 +1579,7 @@
   const hub = FatFrogHubClient({
     id: 'media',
     name: NAME,
-    version: '0.9.0',
+    version: '0.9.1',
     access: '',
     hasOwnKey: false,
     iconPath: MEDIA_ICON,

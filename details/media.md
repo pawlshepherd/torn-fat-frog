@@ -2,6 +2,8 @@ Links in Torn chat are just text, so you never know what someone posted until yo
 
 It also fixes pictures from sites that are blocked where you live, such as imgur in the UK, by loading them through an image proxy. If nothing is blocked for you, you can switch that off.
 
+![A picture and a YouTube Short previewed under chat messages](img/media-chat-previews.jpg)
+
 ## What you get
 - **Previews** under picture, GIF and video links in every chat window, with or without Torn's chat bubbles
 - A **full-screen viewer** with pinch and double-tap zoom
@@ -13,5 +15,7 @@ It also fixes pictures from sites that are blocked where you live, such as imgur
 ## How to use
 - Previews appear by themselves. Tap one to open it, and tap outside it to close.
 - To upload, tap the camera, add your ImgBB key the first time (the pop-up explains how to get one), choose your pictures and tap Upload.
+
+![Three pictures ready to upload in one tap](img/media-upload.jpg)
 
 Nothing is ever sent to chat for you: you always press Send yourself.
