@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.4
+// @version      0.13.5
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes The Shared API key section folds away: it starts closed when your key is fine, showing whose key it is, and opens by itself when something needs fixing.
+// @fatfrog-notes A script with an update now has a blue strip in Your scripts, with what's new and an Update button.
 // ==/UserScript==
 
 /*
@@ -60,7 +60,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.4';
+  const VERSION = '0.13.5';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -608,6 +608,9 @@
       #${NS}-modal .${NS}-hubupd .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
       #${NS}-modal .${NS}-hubupd .txt b{font-size:13px;color:#fff}
       #${NS}-modal .${NS}-btn.primary.blue{background:#1c7ed6;border-color:#1c7ed6;color:#fff;flex:none}
+      #${NS}-modal .${NS}-supd{flex:1 0 100%;display:flex;align-items:center;gap:10px;margin:2px -10px -10px;padding:8px 10px;background:#1c3550;border-top:1px solid #2b5480;border-radius:0 0 5px 5px}
+      #${NS}-modal .${NS}-supd .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
+      #${NS}-modal .${NS}-supd .txt b{font-size:12px;color:#fff}
       #${NS}-modal .${NS}-about{display:flex;flex-direction:column;gap:8px}
       #${NS}-modal .${NS}-about>.${NS}-h{margin-top:8px}
       #${NS}-modal .${NS}-lead{color:#eee;font-size:14px}
@@ -949,6 +952,14 @@
     if (!u) return '';
     return `<div class="${NS}-hubupd"><div class="txt"><b>Lily Pad v${esc(u.version)} is ready</b>${u.notes ? `<div>${esc(u.notes)}</div>` : ''}</div>
       ${u.install ? `<a class="${NS}-btn primary blue" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
+  }
+  // A script with a newer version: a blue strip across the bottom of its row in Your scripts, like Lily Pad's
+  // own update bar, with what's new (the new version's @fatfrog-notes) and an Update button.
+  function scriptUpdateStrip(s) {
+    const u = updateFor(s.id, s.version);
+    if (!u) return '';
+    return `<div class="${NS}-supd"><div class="txt"><b>v${esc(u.version)} is ready</b>${u.notes ? `<div>${esc(u.notes)}</div>` : ''}</div>
+      ${u.install ? `<a class="${NS}-btn sm primary blue" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
   }
   function scriptUpdateHTML(s) {
     const u = updateFor(s.id, s.version);
@@ -1339,9 +1350,10 @@
         <div class="n">
           <div><b>${esc(s.name)}</b> <span class="${NS}-muted">${esc(s.version ? 'v' + s.version : '')}${on ? '' : ' · last seen ' + esc(when)}</span></div>
           ${s.reason ? `<div class="${NS}-muted">${esc(s.reason)}</div>` : ''}
-          <div class="tags" style="margin-top:4px">${visibilityTag(s)}${keyTag(s)}${scriptUpdateHTML(s)}</div>
+          <div class="tags" style="margin-top:4px">${visibilityTag(s)}${keyTag(s)}</div>
         </div>
         <button class="${NS}-btn sm" data-open="${esc(id)}">Settings</button>
+        ${scriptUpdateStrip(s)}
       </div>`;
     }).join('');
     wire();
