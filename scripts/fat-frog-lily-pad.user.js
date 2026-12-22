@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Clearer buttons: "Not now" is now "Update cancelled", and "Remove" on an Installing script is now "Install cancelled".
+// @fatfrog-notes Clearer buttons: "Not now" is now "Update cancelled", and "Remove" on an Installing script is now "Install cancelled". The two buttons are stacked beside the message.
 // ==/UserScript==
 
 /*
@@ -683,9 +683,10 @@
       #${NS}-modal .${NS}-supd.foot.wait{border-color:#5c4a1c}
       #${NS}-modal .${NS}-supd.wait .txt{color:#ffe8b3}
       #${NS}-modal .${NS}-more-link{background:none;border:0;padding:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit;white-space:nowrap}
-      #${NS}-modal .${NS}-supd{flex-wrap:wrap}
-      #${NS}-modal .${NS}-supd>.${NS}-row{margin-left:auto}
-      #${NS}-modal .${NS}-supd .txt{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
+      /* Two buttons (Go to + Install/Update cancelled): stacked on the right of the message, the same width. */
+      #${NS}-modal .${NS}-script.pend{flex-wrap:nowrap}
+      #${NS}-modal .${NS}-supd>.${NS}-row,#${NS}-modal .${NS}-script.pend>.${NS}-row{flex-direction:column;align-items:stretch;flex:none;margin-left:auto}
+      #${NS}-modal .${NS}-supd .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
       #${NS}-modal .${NS}-supd .txt b{font-size:12px;color:#fff}
       #${NS}-modal .${NS}-about{display:flex;flex-direction:column;gap:8px}
       #${NS}-modal .${NS}-about>.${NS}-h{margin-top:8px}
@@ -1443,7 +1444,7 @@
       .map((id) => Object.assign({ id }, all[id])).sort((a, b) => a.name.localeCompare(b.name));
     const pendingHTML = waiting.map((x) => {
       const pg = ((x.about && x.about.pages) || []).find((p) => p.url);
-      return `<div class="${NS}-script dim">
+      return `<div class="${NS}-script dim pend">
         <span class="${NS}-dot" aria-label="Not running yet"></span>
         ${frogIcon(x, 34)}
         <div class="n"><div><b>${esc(x.name)}</b> <span class="${NS}-muted">v${esc(x.version)}</span></div>
