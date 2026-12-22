@@ -129,9 +129,9 @@
     },
     "fat-frog-filters": {
       "name": "Fat Frog Filters",
-      "version": "0.12.0",
+      "version": "0.12.1",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-filters.user.js",
-      "notes": "A Details page in Lily Pad, and the Terms of Service in the script's Data settings; no more message box above the cars when joining a race (it moved the page); text conditions can match any of several words (\"Enfield, ArmaLite\"); auctions you've bid on are never hidden; optional page links at both ends of the Auction House list.",
+      "notes": "Without Lily Pad, the Data settings tab now shows the same Details (pages, key and Terms of Service) as Lily Pad's Details tab; with Lily Pad, it no longer repeats them, the version number or the \"No API key needed\" line.",
       "description": "Hide and highlight races, hospital, bounty and auction rows with your own rules",
       "visibility": "public",
       "iconPath": "M28 58H92L68 81V98L52 90V81Z",

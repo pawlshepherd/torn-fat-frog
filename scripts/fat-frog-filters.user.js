@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Filters
 // @namespace    fatfrog.torn.fat-frog-filters
-// @version      0.12.0
+// @version      0.12.1
 // @description  Hide and highlight rows with your own rules: Raceway custom races (with sorting and car suggestions), the hospital list, bounties and the Auction House.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=racing*
@@ -17,7 +17,7 @@
 // @fatfrog-id   fat-frog-filters
 // @fatfrog-icon M28 58H92L68 81V98L52 90V81Z
 // @fatfrog-summary Hide and highlight races, hospital, bounty and auction rows with your own rules
-// @fatfrog-notes A Details page in Lily Pad, and the Terms of Service in the script's Data settings; no more message box above the cars when joining a race (it moved the page); text conditions can match any of several words ("Enfield, ArmaLite"); auctions you've bid on are never hidden; optional page links at both ends of the Auction House list.
+// @fatfrog-notes Without Lily Pad, the Data settings tab now shows the same Details (pages, key and Terms of Service) as Lily Pad's Details tab; with Lily Pad, it no longer repeats them, the version number or the "No API key needed" line.
 // @fatfrog-page            Raceway | https://www.torn.com/page.php?sid=racing
 // @fatfrog-page            Hospital | https://www.torn.com/hospitalview.php
 // @fatfrog-page            Bounties | https://www.torn.com/bounties.php
@@ -42,15 +42,15 @@
  * - Auction House page links at both ends (off by default): a copy of Torn's page numbers. Tapping a number in
  *   the copy taps that same number in Torn's own bar: one tap = one click on a Torn link = one page change.
  * - Settings are stored in this browser only (localStorage). No API key is used.
- * - Terms of Service: the TOS list below (shown on the Data settings tab) and the @fatfrog-tos- header
- *   lines must say the same thing.
+ * - Terms of Service: the details block given to FatFrogHubClient (shown on the Data settings tab when
+ *   Lily Pad isn't installed) is copied word for word from the @fatfrog-page / -key / -tos- header lines.
  * - Fat Frog Filters. Works alone, or with Lily Pad installed (settings then open inside Lily Pad).
  */
 
 (function () {
     'use strict';
 
-    const VERSION = '0.12.0'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.12.1'; // keep in step with @version and the version given to FatFrogHubClient below
     const KEY = 'fatfrog:filters:v1';
     const TRACKS = ['Uptown', 'Withdrawal', 'Underdog', 'Parkland', 'Docks', 'Commerce', 'Two Islands', 'Industrial',
         'Vector', 'Mudpit', 'Hammerhead', 'Sewage', 'Meltdown', 'Speedway', 'Stone Park', 'Convict'];
@@ -1410,26 +1410,34 @@
     }
     // <<< fatfrog-client <<<
 
-    // Terms of Service, shown on the Data settings tab. Keep in step with the @fatfrog-tos- header lines.
-    const TOS = [
-        ['Data Storage', 'Only locally (your rules and settings, in this browser)'],
-        ['Data Sharing', 'Nobody'],
-        ['Purpose of Use', 'Personal gain (finding races and the right car; sorting the hospital, bounty and auction lists)'],
-        ['Key Storage & Sharing', 'Not stored / Not shared (no API key used)'],
-        ['Key Access Level', 'None (no API key used)'],
-    ];
-
     // Settings are drawn once and shown either inside Lily Pad or in this script's own pop-up.
     const hub = FatFrogHubClient({
         id: 'fat-frog-filters',
         name: 'Fat Frog Filters',
-        version: '0.12.0',
-        access: '',                     // no API key needed
-        reason: 'No API key needed',
+        version: '0.12.1',
+        access: '',                     // no API key needed (Lily Pad shows its own "No key needed" tag)
         iconPath: 'M28 58H92L68 81V98L52 90V81Z',   // funnel (our own drawing; not in FROG_SYMBOLS)
         visibility: 'public',
         pageUrl: 'https://www.torn.com/page.php?sid=racing',   // Lily Pad's "Go to" button when settings are opened elsewhere
         pageName: 'Raceway',
+        // Word for word the @fatfrog-page / @fatfrog-key / @fatfrog-tos- header lines. Shown on the Data tab
+        // only without Lily Pad (Lily Pad has its own Details tab, built from the header).
+        details: {
+            pages: [
+                { name: 'Raceway', url: 'https://www.torn.com/page.php?sid=racing' },
+                { name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' },
+                { name: 'Bounties', url: 'https://www.torn.com/bounties.php' },
+                { name: 'Auction House', url: 'https://www.torn.com/amarket.php' },
+            ],
+            key: { level: 'none', optional: false },
+            tos: {
+                storage: 'Only locally (your rules and settings, in this browser)',
+                sharing: 'Nobody',
+                purpose: 'Personal gain (finding races and the right car; sorting the hospital, bounty and auction lists)',
+                key: 'Not stored / Not shared (no API key used)',
+                level: 'None (no API key used)',
+            },
+        },
         settings: {
             tabs: [{ id: 'areas', label: 'Areas' }, { id: 'general', label: 'Racing' }, { id: 'hospital', label: 'Hospital' }, { id: 'bounties', label: 'Bounties' }, { id: 'auctions', label: 'Auctions' }, { id: 'data', label: 'Data' }],
             render(tab, el) { renderSettingsTab(tab, el); },
@@ -1489,16 +1497,16 @@
             const status = ui.note('');
             el.append(
                 ui.group('Data'),
-                ui.note('No API key is used and the script makes no network requests of its own. Settings are stored only in this browser.'),
+                ui.note('Filters makes no network requests of its own.'),
                 ui.button({ label: 'All rules and settings', text: 'Reset everything', onClick: () => {
                     if (!confirm('Reset all Fat Frog Filters rules and settings?')) return;
                     settings = DEFAULTS(); save(); if (panel) { panel.remove(); panel = null; } schedule();
                     status.textContent = 'Everything reset.';
                 } }),
-                status,
-                ui.group('Terms of Service'),
-                ...TOS.map(([k, v]) => { const n = ui.note(''); const b = document.createElement('b'); b.textContent = k + ': '; n.append(b, v); return n; }),
-                ui.note('Fat Frog Filters v' + VERSION));
+                status);
+            // Pages, key and Terms of Service: Lily Pad shows these on its own Details tab, so only draw them here
+            // in this script's own pop-up (no Lily Pad).
+            if (!hub.installed()) hub.renderDetails(el);
         }
     }
 
