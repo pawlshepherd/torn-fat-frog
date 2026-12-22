@@ -89,9 +89,9 @@
     },
     "bust": {
       "name": "Fat Frog Bust",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-bust.user.js",
-      "notes": "New Bail button next to Bust (half width each, order of your choice): bails the cheapest prisoner under your maximum bail. Either button can be turned off. The bar also shows on jailed players' profiles.",
+      "notes": "Settings tidy-up: the Terms of Service are shown once, from the same facts as Lily Pad's Details tab (on the API key tab when Lily Pad isn't installed). Removed a repeated version line.",
       "description": "One-press busting and bailing, with success chance, bust penalty and a pause when odds drop",
       "visibility": "public",
       "iconPath": "M41 76H79a5 5 0 0 1 5 5V93a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V81a5 5 0 0 1 5-5ZM47 76V68a12 12 0 0 1 23-5M60 84V90",

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Bust
 // @namespace    fatfrog.torn.bust
-// @version      0.4.1
+// @version      0.4.2
 // @description  Bust and Bail buttons on the jail page and on jailed players' profiles: one press busts the easiest suitable prisoner (with success chance and bust penalty) or bails the cheapest one. Uses its own custom API key (basic, perks, log), never Lily Pad's shared key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/jailview.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   bust
 // @fatfrog-icon M41 76H79a5 5 0 0 1 5 5V93a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V81a5 5 0 0 1 5-5ZM47 76V68a12 12 0 0 1 23-5M60 84V90
 // @fatfrog-summary One-press busting and bailing, with success chance, bust penalty and a pause when odds drop
-// @fatfrog-notes New Bail button next to Bust (half width each, order of your choice): bails the cheapest prisoner under your maximum bail. Either button can be turned off. The bar also shows on jailed players' profiles.
+// @fatfrog-notes Settings tidy-up: the Terms of Service are shown once, from the same facts as Lily Pad's Details tab (on the API key tab when Lily Pad isn't installed). Removed a repeated version line.
 // @fatfrog-page Jail | https://www.torn.com/jailview.php
 // @fatfrog-page Profiles of jailed players | https://www.torn.com/profiles.php
 // @fatfrog-key custom
@@ -51,17 +51,14 @@
  *    Lily Pad (and every other Fat Frog script) a Full key just for busting.
  *
  * ─── ToS ─────────────────────────────────────────────────────────────────────
- *  Data Storage ......... Only locally (settings; your recent bust times, level and perks)
- *  Data Sharing ......... Nobody
- *  Purpose of Use ....... Competitive advantage (bust odds, faster busting and bailing)
- *  Key Storage & Sharing  Stored / Used only for automation (this script's own key, on this device; never shared)
- *  Key Access Level ..... Custom: user basic, perks, log
+ *  The five rows are the @fatfrog-tos-* header lines above, copied word for word into
+ *  `details` in the FatFrogHubClient() call below (which draws them in settings).
  */
 
 (function () {
     'use strict';
 
-    const VERSION = '0.4.1'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.4.2'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:bust:settings';
     const CACHE_KEY = 'fatfrog:bust:cache';
     const OWN_KEY = 'fatfrog:bust:own-key';
@@ -660,7 +657,7 @@
     const hub = FatFrogHubClient({
         id: 'bust',
         name: 'Fat Frog Bust',
-        version: '0.4.1',
+        version: '0.4.2',
         access: 'full',
         selections: { user: ['basic', 'perks', 'log'] },
         reason: 'Uses its own custom key (basic, perks, log), set in Fat Frog Bust\'s settings: never Lily Pad\'s shared key',
@@ -670,6 +667,19 @@
         visibility: 'public',
         pageUrl: 'https://www.torn.com/jailview.php',
         pageName: 'Jail',
+        // Word for word the @fatfrog-page / -key* / -tos-* header lines. Drawn on the API key tab
+        // when Lily Pad isn't installed; with Lily Pad, its own Details tab shows the same facts.
+        details: {
+            pages: [{ name: 'Jail', url: 'https://www.torn.com/jailview.php' }, { name: 'Profiles of jailed players', url: 'https://www.torn.com/profiles.php' }],
+            key: { level: 'custom', optional: false, why: 'Reads your level and perks (success chance, nerve per bust, bail discounts) and your bust log (bust penalty). Bail works without it', selections: ['user.basic', 'user.perks', 'user.log'] },
+            tos: {
+                storage: 'Only locally (settings; your recent bust times, level and perks)',
+                sharing: 'Nobody',
+                purpose: 'Competitive advantage (bust odds, faster busting and bailing)',
+                key: 'Stored / Used only for automation (this script\'s own key, on this device; never shared)',
+                level: 'Custom (user basic, perks, log)',
+            },
+        },
         settings: { tabs: [{ id: 'main', label: 'Settings' }, { id: 'key', label: 'API key' }], render: renderSettings },
     });
     // Own key only: deliberately not hub.key(), which would fall back to the hub's shared key or PDA's.
@@ -717,7 +727,6 @@
         );
         if (cache.bailFactors.length) box.append(ui.note(`From your last ${cache.bailFactors.length} bail${cache.bailFactors.length === 1 ? '' : 's'}: you pay about ${Math.round(bailFactor() * 100)}% of the full price.`));
         if (cache.perks.length) box.append(ui.note('Bust and bail perks found: ' + cache.perks.join(' · ')));
-        box.append(ui.note('Fat Frog Bust v' + VERSION));
         };
         fill();
     }
@@ -755,22 +764,10 @@
             if (k) { const n = ui.note(k.text); if (k.warn) n.classList.add('ffb-warn'); box.append(n); }
             if (message) box.append(ui.note(message));
             if (apiError) box.append(ui.note('Last API problem: ' + apiError));
-            const t = el('table', 'ffb-tos');
-            [['Data Storage', 'Only locally (settings; your recent bust times, level and perks)'], ['Data Sharing', 'Nobody'],
-                ['Purpose of Use', 'Competitive advantage (bust odds, faster busting and bailing)'],
-                ['Key Storage & Sharing', 'Stored / Used only for automation (this script\'s own key, on this device; never shared)'],
-                ['Key Access Level', 'Custom (user basic, perks, log)']].forEach(([k2, v]) => {
-                const tr = t.insertRow();
-                tr.insertCell().textContent = k2;
-                tr.insertCell().textContent = v;
-            });
-            const tos = el('a', null, 'Torn API terms');
-            tos.href = 'https://www.torn.com/api.html';
-            tos.target = '_blank';
-            tos.rel = 'noopener';
-            const n = ui.note('The key is only sent to api.torn.com, to check its type and to read your bust log, level and perks. ');
-            n.append(tos);
-            box.append(ui.group('Terms of service'), t, n);
+            // Page, key use and Terms of Service: drawn from `details` (the header's facts) when Lily
+            // Pad isn't installed. With Lily Pad, its Details tab on this same settings page shows them.
+            if (!hub.installed()) { const d = el('div', 'ffb-details'); hub.renderDetails(d); box.append(d); }
+            else box.append(ui.note('Terms of Service: see the Details tab.'));
         };
         draw('');
     }
@@ -1413,10 +1410,13 @@
         .ffb-warnlink { color: #f0b44c; }
         .ffb-foot .ffb-btn { margin-left: auto; flex: none; }
         .ffs .ffs-note.ffb-warn, #ffh-modal .ffs .ffs-note.ffb-warn { color: #f0b44c; }
+        /* The shared Details rows: long values (ToS, key use) wrap on phones instead of running off the edge.
+           The extra .ffs keeps these ahead of the style kit, which is added later. */
+        .ffs .ffs.ffb-details .ffs-row { flex-wrap: nowrap; align-items: flex-start; }
+        .ffs .ffs.ffb-details .ffs-row > .ffs-label { flex: 0 0 38%; }
+        .ffs .ffs.ffb-details .ffs-row > .ffs-ctl { flex: 1 1 0; min-width: 0; justify-content: flex-end; text-align: right; overflow-wrap: anywhere; }
         .ffb-status { color: #c9c9c9; }
         .ffb-status:empty { display: none; }
-        .ffb-tos { width: 100%; border-collapse: collapse; margin: 6px 0; }
-        .ffb-tos td, #ffh-modal .ffb-tos td { border: 1px solid #444; padding: 3px 6px; font-size: 11px; color: #ddd; background: none; }
         .ffb-chip { float: right; margin: 0 0 2px 8px; padding: 1px 6px; border-radius: 8px; background: #2c2c2c; font: 700 11px/16px Arial, sans-serif; white-space: nowrap; }
         .ffb-chip.ffb-bailc { color: #9ee6df; }
         .ffb-chip.ffb-green { color: #7fd38e; } .ffb-chip.ffb-yellow { color: #f0b44c; } .ffb-chip.ffb-red { color: #ff8a8d; }
