@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.10
+// @version      0.14.0
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Long update notes are no longer cut off for good: Read more opens the full text, and the Details tab always shows it in full.
+// @fatfrog-notes Works with the private Fat Frog Private Scripts helper: family members see private scripts under More Fat Frog scripts, with update alerts, without Lily Pad contacting any new site.
 // ==/UserScript==
 
 /*
@@ -37,6 +37,10 @@
  * - Details pages (only when you press Details on a script you haven't installed): its description
  *   file and screenshots are downloaded from the same GitHub repository. The same Details also
  *   show as a tab on each installed script's settings page. Read-only, nothing sent.
+ * - Private scripts: if the private "Fat Frog Private Scripts" helper is installed, it checks Greasyfork
+ *   for them and leaves what it found in this browser's storage ("fatfrog:hub:private"). Lily Pad only
+ *   reads that: it contacts no extra site, and only accepts private or invite-only entries whose
+ *   install link is on greasyfork.org.
  * - The menu button and alert bar only change the page locally. A MutationObserver puts
  *   them back if Torn redraws the page (layout only, no requests).
  * - Storage: settings live in this browser's localStorage for www.torn.com, so your other
@@ -60,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.10';
+  const VERSION = '0.14.0';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -77,6 +81,7 @@
   const HUB_ID = 'fat-frog-hub';
   const MANIFEST_URL = 'https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/versions.json';
   const UPDATE_MS = 6 * 60 * 60 * 1000;
+  const PRIV = 'fatfrog:hub:private';       // private scripts' versions, left by the Fat Frog Private Scripts helper
   const UPDATING = 'fatfrog:hub:updating'; // { id: { v: version, t: time } } Update pressed, new version not seen running yet
   const REPO_RAW = 'https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/';
   const GITHUB_PRIVACY = 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
@@ -123,6 +128,29 @@
   delete state.debug;  // debug messages removed in 0.13.0
   let seen = readJSON(SEEN, {});
   let latest = readJSON(LATEST, { checked: 0, scripts: {}, error: '' });
+  // Private scripts (never in the public version list): the Fat Frog Private Scripts helper downloads their
+  // headers from Greasyfork and leaves them here. Only private or invite-only entries with a greasyfork.org
+  // install link are accepted; anything else is ignored. A public script of the same id always wins.
+  const GF_INSTALL = /^https:\/\/(update\.)?greasyfork\.org\/(?:[a-z-]+\/)?scripts\/\d{1,9}[^\s"'<>]{0,200}$/;
+  function cleanPriv(raw) {
+    const out = {};
+    const src = (raw && raw.scripts) || {};
+    Object.keys(src).slice(0, 40).forEach((id) => {
+      const e = src[id] || {};
+      if (!['private', 'invite'].includes(e.visibility) || typeof e.version !== 'string' || !GF_INSTALL.test(e.install || '')) return;
+      const about = cleanAbout(e);
+      if (about) about.details = ''; // no long description for private scripts: they aren't on GitHub
+      out[String(id).slice(0, 60)] = {
+        version: e.version.slice(0, 20), name: String(e.name || id).slice(0, 80), install: e.install,
+        notes: str(e.notes, 1000).trim(), description: String(e.description || '').slice(0, 140),
+        icon: String(e.icon || '').slice(0, 20), iconPath: safePath(e.iconPath), about,
+        visibility: e.visibility, audience: String(e.audience || '').slice(0, 40)
+      };
+    });
+    return out;
+  }
+  let priv = {};
+  const allScripts = () => Object.assign({}, priv, latest.scripts || {});
   // A script only tells Lily Pad it exists when it runs, on one of its own pages. So a script you've just
   // installed is remembered here, from its Install button, and shown as "Installing" until it first runs.
   // Dropped after 7 days, or when you tap Remove.
@@ -130,10 +158,10 @@
   // already released, so only scripts released after that count as new. Opening the More Fat Frog scripts
   // list marks everything in it as seen.
   let known = readJSON(KNOWN, null);
-  const catalogueIds = () => Object.keys(latest.scripts || {}).filter((id) => id !== HUB_ID && !seen[id] && !pending[id] && latest.scripts[id].install);
+  const catalogueIds = () => { const all = allScripts(); return Object.keys(all).filter((id) => id !== HUB_ID && !seen[id] && !pending[id] && all[id].install); };
   const newIds = () => (known && Array.isArray(known.ids) ? catalogueIds().filter((id) => !known.ids.includes(id)) : []);
   function markKnown() {
-    const ids = Object.keys(latest.scripts || {});
+    const ids = Object.keys(allScripts());
     if (known && ids.every((id) => known.ids.includes(id))) return;
     known = { ids: Array.from(new Set(((known && known.ids) || []).concat(ids))) };
     writeJSON(KNOWN, known);
@@ -331,6 +359,7 @@
 
   async function checkUpdates(force) {
     if (!force && (!state.checkUpdates || Date.now() - (latest.checked || 0) < UPDATE_MS)) return;
+    if (force) document.dispatchEvent(new CustomEvent(EV + 'check')); // the private helper checks too, if installed
     try {
       const got = await download(MANIFEST_URL);
       const data = JSON.parse(got.text);
@@ -364,9 +393,15 @@
     if (isOpen() && !page) renderModal();
   }
 
-  // Newer version listed on GitHub for this script id, or null.
+  function loadPriv() {
+    priv = cleanPriv(readJSON(PRIV, {}));
+    updateAlert();
+    if (isOpen() && !page) renderModal();
+  }
+  document.addEventListener(EV + 'private', loadPriv); // the helper has new results
+  // Newer version listed (on GitHub, or by the private helper) for this script id, or null.
   function updateFor(id, current) {
-    const l = latest.scripts && latest.scripts[id];
+    const l = allScripts()[id];
     return l && current && cmpVer(l.version, current) > 0 ? l : null;
   }
   function updatesCount() {
@@ -498,6 +533,7 @@
     if (e.key === STORE) { state = Object.assign({}, DEFAULTS, readJSON(STORE, {})); applyAccent(); ensureLauncher(); updateAlert(); if (isOpen() && !page) renderModal(); }
     if (e.key === LATEST) { latest = readJSON(LATEST, latest); markLauncher(); if (isOpen() && !page) renderModal(); }
     if (e.key === KNOWN) { known = readJSON(KNOWN, null); markLauncher(); if (isOpen() && !page) renderModal(); }
+    if (e.key === PRIV) { loadPriv(); }
     if (e.key === UPDATING) { updating = readJSON(UPDATING, {}); updateAlert(); if (isOpen() && !page) renderModal(); }
     if (e.key === PENDING) { pending = readJSON(PENDING, {}); if (isOpen() && !page) renderModal(); }
     if (e.key === SEEN) { seen = readJSON(SEEN, {}); updateAlert(); if (isOpen() && !page) renderModal(); }
@@ -1224,7 +1260,7 @@
           <div class="k">Key Storage &amp; Sharing</div><div class="v">Stored locally / Shared with your installed Fat Frog scripts only</div>
           <div class="k">Key Access Level</div><div class="v">Public for Lily Pad itself. Your scripts list their own needs above.</div>
         </div>
-        <div class="${NS}-muted">Update check: every 6 hours Lily Pad downloads a public list of the latest Fat Frog versions from GitHub, and a script's description and screenshots when you open its Details page. Nothing about you or your key is sent. <a href="${GITHUB_PRIVACY}" target="_blank" rel="noopener">GitHub privacy statement</a>. You can turn this off in Universal settings.</div>
+        <div class="${NS}-muted">Update check: every 6 hours Lily Pad downloads a public list of the latest Fat Frog versions from GitHub, and a script's description and screenshots when you open its Details page. Nothing about you or your key is sent. <a href="${GITHUB_PRIVACY}" target="_blank" rel="noopener">GitHub privacy statement</a>. Private scripts' updates come from the separate Fat Frog Private Scripts helper, if you have it; Lily Pad itself never contacts Greasyfork. You can turn this off in Universal settings.</div>
       </details>`;
     wireModal(m);
     renderScripts();
@@ -1299,7 +1335,7 @@
   // The Details content for a script: shared by the Details page of a script that isn't installed and
   // the Details tab on an installed script's settings page.
   const DETAILS_TAB = 'fatfrog-details';
-  const aboutOf = (id) => { const x = (latest.scripts || {})[id]; return x && x.about ? Object.assign({ id }, x) : null; };
+  const aboutOf = (id) => { const x = allScripts()[id]; return x && x.about ? Object.assign({ id }, x) : null; };
   function aboutBodyHTML(x) {
     const a = x.about;
     const row = (k, v) => (v ? `<div class="k">${k}</div><div class="v">${esc(v)}</div>` : '');
@@ -1348,16 +1384,17 @@
   // Public Fat Frog scripts from the version list that aren't installed here.
   function catalogueHTML() {
     const fresh = newIds();
-    const list = Object.keys(latest.scripts || {})
-      .filter((id) => id !== HUB_ID && !seen[id] && !pending[id] && latest.scripts[id].install)
-      .map((id) => Object.assign({ id }, latest.scripts[id]))
+    const all = allScripts();
+    const list = Object.keys(all)
+      .filter((id) => id !== HUB_ID && !seen[id] && !pending[id] && all[id].install)
+      .map((id) => Object.assign({ id }, all[id]))
       .sort((a, b) => (fresh.includes(b.id) - fresh.includes(a.id)) || a.name.localeCompare(b.name));
     if (!list.length) return '';
     return `<details class="${NS}-more"${moreOpen ? ' open' : ''}>
       <summary><b>More Fat Frog scripts</b><span class="${NS}-muted">${list.length} not installed</span>${fresh.length && !moreOpen ? `<span class="${NS}-tag ok">${fresh.length} new</span>` : ''}</summary>
       <div class="${NS}-list">${list.map((x) => `<div class="${NS}-script dim">
         ${frogIcon(x, 34)}
-        <div class="n"><div><b>${esc(x.name)}</b> <span class="${NS}-muted">v${esc(x.version)}</span>${fresh.includes(x.id) ? ` <span class="${NS}-tag ok">New</span>` : ''}</div>
+        <div class="n"><div><b>${esc(x.name)}</b> <span class="${NS}-muted">v${esc(x.version)}</span>${fresh.includes(x.id) ? ` <span class="${NS}-tag ok">New</span>` : ''}${x.visibility && x.visibility !== 'public' ? ' ' + visibilityTag(x) : ''}</div>
           ${x.description ? `<div class="${NS}-muted">${esc(x.description)}</div>` : ''}</div>
         ${x.about ? `<button class="${NS}-btn sm" data-about="${esc(x.id)}">Details</button>`
           : `<a class="${NS}-btn sm primary" data-install="${esc(x.id)}" href="${esc(x.install)}" target="_blank" rel="noopener">Install</a>`}
@@ -1386,8 +1423,9 @@
       moreBox.querySelectorAll('[data-install]').forEach((a) => a.addEventListener('click', () => { markPending(a.dataset.install); setTimeout(renderScripts, 0); }));
     }
     // Started installing, not yet seen running: "Installing", with a Go to button for its first page.
-    const waiting = Object.keys(pending).filter((id) => !seen[id] && latest.scripts && latest.scripts[id])
-      .map((id) => Object.assign({ id }, latest.scripts[id])).sort((a, b) => a.name.localeCompare(b.name));
+    const all = allScripts();
+    const waiting = Object.keys(pending).filter((id) => !seen[id] && all[id])
+      .map((id) => Object.assign({ id }, all[id])).sort((a, b) => a.name.localeCompare(b.name));
     const pendingHTML = waiting.map((x) => {
       const pg = ((x.about && x.about.pages) || []).find((p) => p.url);
       return `<div class="${NS}-script dim">
@@ -1515,6 +1553,7 @@
 
   // ---------- start ----------
   function start() {
+    priv = cleanPriv(readJSON(PRIV, {}));
     injectCSS();
     injectKit();
     applyAccent();
