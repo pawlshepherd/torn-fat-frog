@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.8
+// @version      0.13.9
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Checks for updates every 6 hours instead of daily. After you press Update, the script shows as "Updating" with a button to its page, instead of still asking you to update.
+// @fatfrog-notes Script list rows are shorter: "last seen" now only shows on each script's settings page.
 // ==/UserScript==
 
 /*
@@ -60,7 +60,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.8';
+  const VERSION = '0.13.9';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -1401,12 +1401,11 @@
     box.innerHTML = pendingHTML + ids.map((id) => {
       const s = seen[id];
       const on = live.has(id);
-      const when = s.lastSeen ? new Date(s.lastSeen).toLocaleDateString() : '';
       return `<div class="${NS}-script">
         <span class="${NS}-dot${on ? ' on' : ''}" aria-label="${on ? 'Running on this page' : 'Not running on this page'}"></span>
         ${frogIcon(s, 34)}
         <div class="n">
-          <div><b>${esc(s.name)}</b> <span class="${NS}-muted">${esc(s.version ? 'v' + s.version : '')}${on ? '' : ' · last seen ' + esc(when)}</span></div>
+          <div><b>${esc(s.name)}</b> <span class="${NS}-muted">${esc(s.version ? 'v' + s.version : '')}</span></div>
           <div class="tags" style="margin-top:4px">${visibilityTag(s)}${keyTag(s)}</div>
         </div>
         <button class="${NS}-btn sm" data-open="${esc(id)}">Settings</button>

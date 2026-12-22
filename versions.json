@@ -3,9 +3,9 @@
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.13.8",
+      "version": "0.13.9",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "Checks for updates every 6 hours instead of daily. After you press Update, the script shows as \"Updating\" with a button to its page, instead of still asking you to update.",
+      "notes": "Script list rows are shorter: \"last seen\" now only shows on each script's settings page.",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",
