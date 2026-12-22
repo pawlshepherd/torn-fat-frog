@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Medical
 // @namespace    fatfrog.torn.medical
-// @version      0.2.4
+// @version      0.2.5
 // @description  A Medical bar on the Items and Faction Armoury pages: one press uses the next medical item for a Full Heal or a Med Out, choosing the mix that costs the least medical cooldown. Needs a Minimal API key (perks, cooldowns, life, status, inventory).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/item.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   medical
 // @fatfrog-icon M50 60H70V72H82V88H70V100H50V88H38V72H50Z
 // @fatfrog-summary Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown
-// @fatfrog-notes Tidier settings: without Lily Pad, the API key tab shows where Medical works, what the key is for and its terms in one Details block (Lily Pad's Details tab covers this when installed). The blood bag order is explained once, and the duplicate version line is gone. Long Details rows now wrap on phones.
+// @fatfrog-notes The API key box moved to the bottom of Settings and only shows without Lily Pad. With Lily Pad and no shared key, the bar says to add a key in Lily Pad and a press opens it.
 // @fatfrog-page            Items | https://www.torn.com/item.php
 // @fatfrog-page            Faction Armoury | https://www.torn.com/factions.php?step=your#/tab=armoury
 // @fatfrog-key             minimal
@@ -57,7 +57,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.2.4'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.2.5'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:medical:settings';
     const CACHE_KEY = 'fatfrog:medical:cache';
     const OWN_KEY = 'fatfrog:medical:own-key';
@@ -662,7 +662,7 @@
     const hub = FatFrogHubClient({
         id: 'medical',
         name: 'Fat Frog Medical',
-        version: '0.2.4',
+        version: '0.2.5',
         access: 'minimal',
         selections: { user: ['perks', 'cooldowns', 'bars', 'profile', 'inventory'] },
         reason: 'Reads your medical items, effectiveness and life regeneration perks, life, hospital time and medical cooldown', // same words as @fatfrog-key-why
@@ -687,7 +687,7 @@
                 level: 'Minimal (user perks, cooldowns, bars, profile, inventory)',
             },
         },
-        settings: { tabs: [{ id: 'main', label: 'Settings' }, { id: 'key', label: 'API key' }], render: renderSettings },
+        settings: { tabs: [{ id: 'main', label: 'Settings' }], render: renderSettings }, // the API key box is at the bottom, without Lily Pad only
     });
     // With the hub installed: always the hub's shared key. Without it: this script's own key (or Torn PDA's).
     const PDA_KEY = '###PDA-APIKEY###'; // Torn PDA fills this in; elsewhere it stays as written
@@ -1157,7 +1157,14 @@
 
     async function use(kind) {
         if (busy) return;
-        if (!apiKey()) return hub.openSettings('key');
+        // No key: with Lily Pad, its shared key is the only one used, so open Lily Pad; without it, the key box in Settings.
+        if (!apiKey()) {
+            if (hub.installed()) return hub.open();
+            hub.openSettings('main');
+            const k = document.querySelector('.ffm-keybox');
+            if (k && k.scrollIntoView) k.scrollIntoView({ block: 'start' });
+            return;
+        }
         const st = state();
         const p = plan(kind, st);
         if (!p.next || (st.cdLeft || 0) >= st.cdMax) return;
@@ -1279,7 +1286,7 @@
     function drawButton(btn, kind, p, st, cdFull) {
         const label = kind === 'heal' ? 'Full Heal' : 'Med Out';
         let sub = '', ok = false;
-        if (!apiKey()) { sub = 'add an API key'; ok = true; }
+        if (!apiKey()) { sub = hub.installed() ? 'add a key in Lily Pad' : 'add an API key'; ok = true; }
         else if (busy) sub = 'using…';
         else if (p.why === 'full life') sub = 'full life';
         else if (p.why === 'out first') sub = `out in ${dur(st.hospLeft)}, before cooldown allows`;
@@ -1354,14 +1361,16 @@
             ui.cd.style.setProperty('--ffm-used', (used * 100).toFixed(1) + '%');
         }
         ui.cd.setAttribute('aria-label', st.cdLeft == null ? 'Medical cooldown unknown' : `Medical cooldown ${clock(st.cdLeft)} of ${mins(Math.round(st.cdMax / 60))} maximum`);
-        if (apiError && !lastMsg) { ui.status.textContent = 'API: ' + apiError; ui.status.classList.add('ffm-err'); }
+        if (!apiKey() && !lastMsg) {
+            ui.status.textContent = hub.installed() ? 'Fat Frog Medical needs a Minimal API key: add one in Lily Pad.' : 'Fat Frog Medical needs a Minimal API key: add one in Settings.';
+            ui.status.classList.add('ffm-err');
+        } else if (apiError && !lastMsg) { ui.status.textContent = 'API: ' + apiError; ui.status.classList.add('ffm-err'); }
         else if (!lastMsg) ui.status.textContent = '';
     }
 
     // ─── Settings ────────────────────────────────────────────────────────────
     function renderSettings(tab, box) {
         const ui2 = hub.ui;
-        if (tab === 'key') return renderKey(box);
         const draw = () => { box.textContent = ''; fill(); };
         const set = patch => { save(patch); draw(); };
         const fill = () => {
@@ -1396,6 +1405,13 @@
                 if (cache.regenFlat) parts.push(`+${+cache.regenFlat.toFixed(2)}% from faction, company and property perks`);
                 box.append(ui2.note(`Life regeneration: ${+regenPct().toFixed(2)}% every 5 minutes (5% base${parts.length ? ', ' + parts.join(', ') : ''}). Used when the cooldown limit makes you wait.`));
             }
+            // With Lily Pad, its shared key is the only one used and its own page shows the key status and
+            // Details, so there's no key section here.
+            if (!hub.installed()) {
+                const keyBox = el('div', 'ffm-keybox');
+                box.append(keyBox);
+                renderKey(keyBox);
+            }
         };
         fill();
     }
@@ -1410,14 +1426,13 @@
         return `${S.blood} first; when it runs out, ${others.join(', ')}, whichever there\'s most of.` + tail;
     }
 
+    // The API key section (without Lily Pad only): own key box, Details and the Torn API terms link.
     function renderKey(box) {
         const ui2 = hub.ui;
         const draw = message => {
             box.textContent = '';
             box.append(ui2.group('API key (needed)'));
-            if (hub.installed()) {
-                box.append(ui2.note(hub.key('') ? '✓ Uses your Lily Pad key.' : 'Uses your Lily Pad key, which isn\'t set yet: add it in Lily Pad.'));
-            } else {
+            {
                 box.append(ui2.text({ label: 'API key', hint: 'Without Lily Pad, this script keeps its own key.', value: ownKey(), placeholder: '16-character key (Minimal)', password: true, onChange: v => {
                     v = v.trim();
                     if (v && !/^[A-Za-z0-9]{16}$/.test(v)) return draw('Not saved: an API key is 16 letters and numbers.');
@@ -1429,9 +1444,9 @@
             }
             if (message) box.append(ui2.note(message));
             if (apiError) box.append(ui2.note('Last API problem: ' + apiError));
-            // Where it works, what the key is for and the ToS: Lily Pad's own Details tab shows these when
-            // it's installed, so they're only drawn here in the standalone view.
-            if (!hub.installed()) {
+            // Where it works, what the key is for and the ToS, right under the key box (Lily Pad's own Details
+            // tab shows these when it's installed, and then this section isn't drawn at all).
+            {
                 hub.renderDetails(box);
                 const tos = el('a', null, 'Torn API terms');
                 tos.href = 'https://www.torn.com/api.html';
@@ -1484,6 +1499,7 @@
         .ffm-warn { color: #f0b44c !important; }
         .ffm-check { display: block; width: 100%; margin-top: 6px; padding: 4px 8px; border: 1px dashed #666; border-radius: 4px; background: #2e2e2e; color: #ccc; font: 12px Arial, sans-serif; cursor: pointer; }
         .ffm-check:hover { background: #363636; color: #fff; }
+        .ffm-keybox { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 70px; } /* clear of the pop-up's sticky header when scrolled to */
         .ffm-status { margin-top: 6px; color: #c9c9c9; font-size: 12px; }
         .ffm-status:empty { display: none; }
         .ffm-status.ffm-err { color: #ff8a8d; }
