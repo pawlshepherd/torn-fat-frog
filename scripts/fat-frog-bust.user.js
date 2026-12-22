@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Bust
 // @namespace    fatfrog.torn.bust
-// @version      0.4.5
+// @version      0.4.6
 // @description  Bust and Bail buttons on the jail page and on jailed players' profiles: one press busts the easiest suitable prisoner (with success chance and bust penalty) or bails the cheapest one. Uses its own custom API key (basic, perks, log), never Lily Pad's shared key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/jailview.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   bust
 // @fatfrog-icon M41 76H79a5 5 0 0 1 5 5V93a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V81a5 5 0 0 1 5-5ZM47 76V68a12 12 0 0 1 23-5M60 84V90
 // @fatfrog-summary One-press busting and bailing, with success chance, bust penalty and a pause when odds drop
-// @fatfrog-notes The terms next to the API key box now wrap properly inside Lily Pad's window on phones (two lines ran off the edge in 0.4.4).
+// @fatfrog-notes Hides Torn's "You take a trip down to the jail" message on the jail page. Other jail messages (e.g. when you're in jail) still show.
 // @fatfrog-page Jail | https://www.torn.com/jailview.php
 // @fatfrog-page Profiles of jailed players | https://www.torn.com/profiles.php
 // @fatfrog-key custom
@@ -58,7 +58,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.4.5'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.4.6'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:bust:settings';
     const CACHE_KEY = 'fatfrog:bust:cache';
     const OWN_KEY = 'fatfrog:bust:own-key';
@@ -677,7 +677,7 @@
     const hub = FatFrogHubClient({
         id: 'bust',
         name: 'Fat Frog Bust',
-        version: '0.4.5',
+        version: '0.4.6',
         access: 'full',
         selections: { user: ['basic', 'perks', 'log'] },
         reason: 'Uses its own custom key (basic, perks, log), set in Fat Frog Bust\'s settings: never Lily Pad\'s shared key',
@@ -1287,7 +1287,18 @@
         btn.setAttribute('aria-label', head + (who ? ': ' + who : ''));
     }
 
+    // Torn's "You take a trip down to the jail…" box, shown when you're visiting (not jailed yourself).
+    // Only that wording is hidden, so any other message Torn puts in the same place still shows.
+    function tidyTrip() {
+        if (onProfile) return;
+        for (const w of document.querySelectorAll('.msg-info-wrap')) {
+            const trip = /take a trip down to the jail/i.test(w.textContent || '');
+            w.classList.toggle('ffb-trip', trip);
+        }
+    }
+
     function refresh() {
+        tidyTrip();
         if (!ensureBar()) return;
         // With Bust turned off, plan() still runs (it's cheap and keeps the code simple), but nothing
         // about busting is shown and the bust log isn't read.
@@ -1439,6 +1450,7 @@
         ul.user-info-list-wrap > li.ffb-bailnext { box-shadow: inset 0 0 0 4px #3fb8af !important; }
         ul.user-info-list-wrap > li.ffb-dim { opacity: .45; }
         ul.user-info-list-wrap > li.ffb-hidden { display: none !important; }
+        .msg-info-wrap.ffb-trip { display: none !important; }
         /* Narrow screens: the two buttons stay side by side (half the width each), a little tighter;
            the figures share one row in equal columns. */
         @media (max-width: 700px) {
