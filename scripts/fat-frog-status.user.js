@@ -584,30 +584,30 @@
       return rows.filter(([, v]) => v);
     };
     // For scripts using the DOM-based `ui.*` style: draw a "Details" section into any element.
-    // The rows go in their own .ffs-details box, styled by a separate small sheet (not the kit,
-    // because the first kit loaded wins and older copies don't have these rules). The label takes
-    // 38% and the value fills the rest and wraps, so long ToS values stay inside a phone-width
-    // pop-up. The extra class makes these rules beat the kit whichever loads first.
-    const DETAILS_CSS_ID = 'fatfrog-details-css-v1';
-    const DETAILS_CSS = `
-  .ffs .ffs-details{display:flex;flex-direction:column;gap:6px}
-  .ffs .ffs-details .ffs-row{flex-wrap:nowrap;align-items:flex-start}
-  .ffs .ffs-details .ffs-row>.ffs-label{flex:0 0 38%;min-width:0}
-  .ffs .ffs-details .ffs-row>.ffs-ctl{flex:1 1 0;min-width:0;justify-content:flex-end}
-  .ffs .ffs-details .ffs-ctl>span{text-align:right;white-space:normal;overflow-wrap:anywhere;color:#ddd}
-  `;
+    // The rows go in their own .ffs-details box. Their layout is set on each element itself (inline
+    // styles), because a style sheet can lose: Lily Pad repeats the kit under its window's id, which
+    // beats any class-only rule. The label takes 38% and the value fills the rest and wraps, so long
+    // ToS values stay inside a phone-width pop-up, with or without Lily Pad.
     const renderDetails = (el) => {
       addKit();
-      if (!document.getElementById(DETAILS_CSS_ID)) {
-        const st = document.createElement('style');
-        st.id = DETAILS_CSS_ID;
-        st.textContent = DETAILS_CSS;
-        (document.head || document.documentElement).appendChild(st);
-      }
       el.classList.add('ffs');
       const box = h('div', 'ffs-details');
+      box.style.cssText = 'display:flex;flex-direction:column;gap:6px';
       box.append(ui.group('Details'));
-      detailsRows().forEach(([label, value]) => box.append(row(label, '', [h('span', '', value)])));
+      detailsRows().forEach(([label, value]) => {
+        const v = h('span', '', value);
+        v.style.cssText = 'text-align:right;white-space:normal;overflow-wrap:anywhere;color:#ddd';
+        const r = row(label, '', [v]);
+        r.style.flexWrap = 'nowrap';
+        r.style.alignItems = 'flex-start';
+        const [l, c] = r.children;
+        l.style.flex = '0 0 38%';
+        l.style.minWidth = '0';
+        c.style.flex = '1 1 0';
+        c.style.minWidth = '0';
+        c.style.justifyContent = 'flex-end';
+        box.append(r);
+      });
       el.append(box);
     };
     // For scripts that build their settings as an HTML string (e.g. Folders): the same content,
