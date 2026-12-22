@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Medical
 // @namespace    fatfrog.torn.medical
-// @version      0.2.3
+// @version      0.2.4
 // @description  A Medical bar on the Items and Faction Armoury pages: one press uses the next medical item for a Full Heal or a Med Out, choosing the mix that costs the least medical cooldown. Needs a Minimal API key (perks, cooldowns, life, status, inventory).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/item.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   medical
 // @fatfrog-icon M50 60H70V72H82V88H70V100H50V88H38V72H50Z
 // @fatfrog-summary Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown
-// @fatfrog-notes Tidier settings: without Lily Pad, the API key tab shows where Medical works, what the key is for and its terms in one Details block (Lily Pad's Details tab covers this when installed). The blood bag order is explained once, and the duplicate version line is gone.
+// @fatfrog-notes Tidier settings: without Lily Pad, the API key tab shows where Medical works, what the key is for and its terms in one Details block (Lily Pad's Details tab covers this when installed). The blood bag order is explained once, and the duplicate version line is gone. Long Details rows now wrap on phones.
 // @fatfrog-page            Items | https://www.torn.com/item.php
 // @fatfrog-page            Faction Armoury | https://www.torn.com/factions.php?step=your#/tab=armoury
 // @fatfrog-key             minimal
@@ -57,7 +57,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.2.3'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.2.4'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:medical:settings';
     const CACHE_KEY = 'fatfrog:medical:cache';
     const OWN_KEY = 'fatfrog:medical:own-key';
@@ -662,7 +662,7 @@
     const hub = FatFrogHubClient({
         id: 'medical',
         name: 'Fat Frog Medical',
-        version: '0.2.3',
+        version: '0.2.4',
         access: 'minimal',
         selections: { user: ['perks', 'cooldowns', 'bars', 'profile', 'inventory'] },
         reason: 'Reads your medical items, effectiveness and life regeneration perks, life, hospital time and medical cooldown', // same words as @fatfrog-key-why

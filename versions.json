@@ -251,9 +251,9 @@
     },
     "medical": {
       "name": "Fat Frog Medical",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-medical.user.js",
-      "notes": "Tidier settings: without Lily Pad, the API key tab shows where Medical works, what the key is for and its terms in one Details block (Lily Pad's Details tab covers this when installed). The blood bag order is explained once, and the duplicate version line is gone.",
+      "notes": "Tidier settings: without Lily Pad, the API key tab shows where Medical works, what the key is for and its terms in one Details block (Lily Pad's Details tab covers this when installed). The blood bag order is explained once, and the duplicate version line is gone. Long Details rows now wrap on phones.",
       "description": "Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown",
       "visibility": "public",
       "iconPath": "M50 60H70V72H82V88H70V100H50V88H38V72H50Z",
