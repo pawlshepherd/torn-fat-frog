@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Balance
 // @namespace    fatfrog.torn.balance
-// @version      0.9.0
+// @version      0.9.1
 // @description  Buy and sell stocks by cash amount, and money boxes (trade, PI vault, company vault) that fill themselves to the max, with your own quick buttons. No API key, no network requests.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=stocks*
@@ -16,7 +16,7 @@
 // @fatfrog-id   balance
 // @fatfrog-icon M60 56V98M44 98H76M30 64H90M30 64L22 82H38ZM90 64L82 82H98Z
 // @fatfrog-summary Stock buy/sell by cash amount; trade, PI vault and company vault money boxes auto-filled to max, with custom buttons
-// @fatfrog-notes First release
+// @fatfrog-notes Without Lily Pad, the Trade tab of Balance's settings now ends with a Details section: where it works, that it uses no API key, and its Terms of Service.
 // @fatfrog-page Trade | https://www.torn.com/trade.php
 // @fatfrog-page Stock market | https://www.torn.com/page.php?sid=stocks
 // @fatfrog-page PI vault | https://www.torn.com/properties.php#/p=options&tab=vault
@@ -1305,6 +1305,9 @@
     yes.addEventListener('click', () => { c.buttons = copyButtons(DEFAULT_BUTTONS); save(); draw(); showAsk(false); });
     actions.append(addBtn, reset, ask);
     el.append(actions);
+    // Where it works, no API key, and the Terms of Service, only in Balance's own pop-up:
+    // with Lily Pad installed, its own Details tab already shows them.
+    if (key === 'trade' && !hub.installed()) hub.renderDetails(el);
   }
 
   function renderStocks(el) {
@@ -1319,13 +1322,25 @@
   const hub = FatFrogHubClient({
     id: 'balance',
     name: 'Fat Frog Balance',
-    version: '0.9.0',
+    version: '0.9.1',
     access: '',
     hasOwnKey: false,
     iconPath: 'M60 56V98M44 98H76M30 64H90M30 64L22 82H38ZM90 64L82 82H98Z',
     visibility: 'public',
     pageUrl: 'https://www.torn.com/trade.php',
     pageName: 'Trade',
+    // The same facts as the @fatfrog-page / @fatfrog-key / @fatfrog-tos-* header lines, word for word.
+    details: {
+      pages: [{ name: 'Trade' }, { name: 'Stock market' }, { name: 'PI vault' }, { name: 'Company vault' }],
+      key: { level: 'none', optional: false },
+      tos: {
+        storage: 'Only locally (your button list and on/off settings, in this browser)',
+        sharing: 'Nobody',
+        purpose: 'Public community tools',
+        key: 'Not stored / Not shared (no API key used)',
+        level: 'None (no API key used)'
+      }
+    },
     settings: {
       tabs: [{ id: 'trade', label: 'Trade' }, { id: 'vault', label: 'PI vault' }, { id: 'company', label: 'Company' }, { id: 'stocks', label: 'Stocks' }],
       render(tab, el) {

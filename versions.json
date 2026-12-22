@@ -47,9 +47,9 @@
     },
     "balance": {
       "name": "Fat Frog Balance",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-balance.user.js",
-      "notes": "First release",
+      "notes": "Without Lily Pad, the Trade tab of Balance's settings now ends with a Details section: where it works, that it uses no API key, and its Terms of Service.",
       "description": "Stock buy/sell by cash amount; trade, PI vault and company vault money boxes auto-filled to max, with custom buttons",
       "visibility": "public",
       "iconPath": "M60 56V98M44 98H76M30 64H90M30 64L22 82H38ZM90 64L82 82H98Z",
