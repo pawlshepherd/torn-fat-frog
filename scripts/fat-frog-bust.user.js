@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Bust
 // @namespace    fatfrog.torn.bust
-// @version      0.4.3
+// @version      0.4.4
 // @description  Bust and Bail buttons on the jail page and on jailed players' profiles: one press busts the easiest suitable prisoner (with success chance and bust penalty) or bails the cheapest one. Uses its own custom API key (basic, perks, log), never Lily Pad's shared key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/jailview.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   bust
 // @fatfrog-icon M41 76H79a5 5 0 0 1 5 5V93a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V81a5 5 0 0 1 5-5ZM47 76V68a12 12 0 0 1 23-5M60 84V90
 // @fatfrog-summary One-press busting and bailing, with success chance, bust penalty and a pause when odds drop
-// @fatfrog-notes Details rows on the API key tab now use the shared Fat Frog layout, which wraps long lines on phones. No other changes.
+// @fatfrog-notes The Terms of Service are now shown next to the API key box with Lily Pad installed too, not only on Lily Pad's Details tab.
 // @fatfrog-page Jail | https://www.torn.com/jailview.php
 // @fatfrog-page Profiles of jailed players | https://www.torn.com/profiles.php
 // @fatfrog-key custom
@@ -58,7 +58,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.4.3'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.4.4'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:bust:settings';
     const CACHE_KEY = 'fatfrog:bust:cache';
     const OWN_KEY = 'fatfrog:bust:own-key';
@@ -677,7 +677,7 @@
     const hub = FatFrogHubClient({
         id: 'bust',
         name: 'Fat Frog Bust',
-        version: '0.4.3',
+        version: '0.4.4',
         access: 'full',
         selections: { user: ['basic', 'perks', 'log'] },
         reason: 'Uses its own custom key (basic, perks, log), set in Fat Frog Bust\'s settings: never Lily Pad\'s shared key',
@@ -687,8 +687,8 @@
         visibility: 'public',
         pageUrl: 'https://www.torn.com/jailview.php',
         pageName: 'Jail',
-        // Word for word the @fatfrog-page / -key* / -tos-* header lines. Drawn on the API key tab
-        // when Lily Pad isn't installed; with Lily Pad, its own Details tab shows the same facts.
+        // Word for word the @fatfrog-page / -key* / -tos-* header lines. Drawn on the API key tab,
+        // next to the key box, with or without Lily Pad.
         details: {
             pages: [{ name: 'Jail', url: 'https://www.torn.com/jailview.php' }, { name: 'Profiles of jailed players', url: 'https://www.torn.com/profiles.php' }],
             key: { level: 'custom', optional: false, why: 'Reads your level and perks (success chance, nerve per bust, bail discounts) and your bust log (bust penalty). Bail works without it', selections: ['user.basic', 'user.perks', 'user.log'] },
@@ -784,10 +784,10 @@
             if (k) { const n = ui.note(k.text); if (k.warn) n.classList.add('ffb-warn'); box.append(n); }
             if (message) box.append(ui.note(message));
             if (apiError) box.append(ui.note('Last API problem: ' + apiError));
-            // Page, key use and Terms of Service: drawn from `details` (the header's facts) when Lily
-            // Pad isn't installed. With Lily Pad, its Details tab on this same settings page shows them.
-            if (!hub.installed()) hub.renderDetails(box);
-            else box.append(ui.note('Terms of Service: see the Details tab.'));
+            // Page, key use and Terms of Service, drawn from `details` (the header's facts). Shown here with
+            // or without Lily Pad: the key is typed into this tab, and Torn's rules want the terms clearly
+            // visible wherever a key is entered (Lily Pad's own Details tab is a separate tab).
+            hub.renderDetails(box);
         };
         draw('');
     }
