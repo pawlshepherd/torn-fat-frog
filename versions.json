@@ -356,9 +356,9 @@
     },
     "status": {
       "name": "Fat Frog Status",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-status.user.js",
-      "notes": "Works on Torn's desktop sidebar as well as the phone one. Now has a Details page in Lily Pad, and says Lily Pad instead of Fat Frog Hub.",
+      "notes": "Without Lily Pad, the settings box now also shows where it works and its data and key facts (the Terms of Service rows), the same as Lily Pad's Details tab.",
       "description": "Hides chosen status icons from your sidebar",
       "visibility": "public",
       "icon": "eye",

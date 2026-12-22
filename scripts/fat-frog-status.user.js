@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Status
 // @namespace    fatfrog.torn.status
-// @version      0.9.0
+// @version      0.9.1
 // @description  Hides chosen status icons (flying, hospital, jail, drug addiction, etc.) from your sidebar. Pick which ones from Lily Pad if installed, or this script's own settings pop-up. Pure CSS/DOM, no network requests, no API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   status
 // @fatfrog-icon eye
 // @fatfrog-summary Hides chosen status icons from your sidebar
-// @fatfrog-notes Works on Torn's desktop sidebar as well as the phone one. Now has a Details page in Lily Pad, and says Lily Pad instead of Fat Frog Hub.
+// @fatfrog-notes Without Lily Pad, the settings box now also shows where it works and its data and key facts (the Terms of Service rows), the same as Lily Pad's Details tab.
 // @fatfrog-page Everywhere
 // @fatfrog-key none
 // @fatfrog-tos-storage Only locally (which icons you've hidden, and the names of icons it has seen on your sidebar)
@@ -53,13 +53,16 @@
  * - Optionally connects to Lily Pad (the Fat Frog hub, if installed) purely to share its settings
  *   page; Lily Pad is a separate script and this one still does everything above with or without it.
  * - Contacts no outside site, so there is no @fatfrog-site line. The @fatfrog-tos-* header lines
- *   are the whole ToS: this script has no key box, so it shows no ToS table of its own.
+ *   are the ToS. This script has no key box, so its own settings show no key table; when Lily Pad
+ *   isn't installed they show the same facts (the details block given to FatFrogHubClient below,
+ *   word for word from those header lines) through hub.renderDetails. Lily Pad shows them on its
+ *   own Details tab, so they are not drawn a second time there.
  */
 
 (function () {
   'use strict';
 
-  const VERSION = '0.9.0';
+  const VERSION = '0.9.1';
   const STORE_KEY = 'fatfrog:status:v1';
   const ICON_MIN = 1;
   const ICON_MAX = 91; // the ids are fixed/baked into Torn itself, not this script's own numbering
@@ -333,6 +336,10 @@
     }
     draw('');
     search.addEventListener('input', () => draw(search.value.trim()));
+
+    // Without Lily Pad nothing else shows the page / key / ToS facts, so show them here. With Lily Pad
+    // installed (it is what is drawing this panel then) its own Details tab already does.
+    if (!hub.installed()) hub.renderDetails(el);
   }
 
   // The box embedded directly on preferences.php when the hub isn't installed (this script's own
@@ -923,9 +930,8 @@
   const hub = FatFrogHubClient({
     id: 'status',
     name: 'Fat Frog Status',
-    version: '0.9.0', // keep in step with @version and VERSION above (tools/build.js checks this)
+    version: '0.9.1', // keep in step with @version and VERSION above (tools/build.js checks this)
     access: '',
-    reason: "Doesn't use an API key; hides status icons on the page you're viewing",
     hasOwnKey: false,
     icon: 'eye',
     visibility: 'public',
@@ -934,6 +940,18 @@
     // box is embedded directly on preferences.php (see initOwnSettingsBox) since it has no other
     // on-page element to hang a shortcut off.
     siteWide: true,
+    // Word for word the @fatfrog-page / @fatfrog-key / @fatfrog-tos-* header lines above.
+    details: {
+      pages: [{ name: 'Everywhere' }],
+      key: { level: 'none', optional: false },
+      tos: {
+        storage: "Only locally (which icons you've hidden, and the names of icons it has seen on your sidebar)",
+        sharing: 'Nobody',
+        purpose: 'Public community tools (hides the sidebar status icons you choose)',
+        key: 'Not stored / Not shared (no API key is used)',
+        level: 'None (no API key used)'
+      }
+    },
     settings: {
       tabs: [{ id: 'icons', label: 'Icons' }],
       render(tab, el) { renderSettingsInto(el); }
