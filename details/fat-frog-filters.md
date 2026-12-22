@@ -4,6 +4,7 @@ Filters turns Torn's long lists into the ones you actually care about. You write
 - Rules for **Raceway custom races**, the **hospital list**, **bounties** and the **Auction House**, each with its own fields
 - AND and OR in one rule: add conditions that must all match, or type several words with commas ("Enfield, ArmaLite") to match any of them
 - Raceway: races sorted by start time or drivers joined, badges for drivers and start time, and the cars named for the race's track highlighted and moved to the top
+- Raceway: **two filter sets** (such as Day and Night) with a switch on the filters bar, so you can change your race rules in one tap before going offline
 - Optional **one-tap join**: tapping "Join this Race" goes straight to choosing your car
 - Auction House: auctions you've bid on are never hidden, and the page numbers can be shown at both ends of the list
 - A Hide or Dim choice for each list, and a quick on/off switch

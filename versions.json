@@ -129,9 +129,9 @@
     },
     "fat-frog-filters": {
       "name": "Fat Frog Filters",
-      "version": "0.12.2",
+      "version": "0.12.3",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-filters.user.js",
-      "notes": "The Data settings tab is gone, along with its \"Reset everything\" button. Without Lily Pad, the Details (pages, key and Terms of Service) are now at the bottom of the Areas tab.",
+      "notes": "Racing now has two filter sets (Day and Night to start, rename them in settings) with a switch on the Racing filters bar, and a Copy button to copy one set's rules to the other. Settings tabs are now in A–Z order after Areas.",
       "description": "Hide and highlight races, hospital, bounty and auction rows with your own rules",
       "visibility": "public",
       "iconPath": "M28 58H92L68 81V98L52 90V81Z",

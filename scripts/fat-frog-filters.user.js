@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Filters
 // @namespace    fatfrog.torn.fat-frog-filters
-// @version      0.12.2
+// @version      0.12.3
 // @description  Hide and highlight rows with your own rules: Raceway custom races (with sorting and car suggestions), the hospital list, bounties and the Auction House.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=racing*
@@ -17,7 +17,7 @@
 // @fatfrog-id   fat-frog-filters
 // @fatfrog-icon M28 58H92L68 81V98L52 90V81Z
 // @fatfrog-summary Hide and highlight races, hospital, bounty and auction rows with your own rules
-// @fatfrog-notes The Data settings tab is gone, along with its "Reset everything" button. Without Lily Pad, the Details (pages, key and Terms of Service) are now at the bottom of the Areas tab.
+// @fatfrog-notes Racing now has two filter sets (Day and Night to start, rename them in settings) with a switch on the Racing filters bar, and a Copy button to copy one set's rules to the other. Settings tabs are now in A–Z order after Areas.
 // @fatfrog-page            Raceway | https://www.torn.com/page.php?sid=racing
 // @fatfrog-page            Hospital | https://www.torn.com/hospitalview.php
 // @fatfrog-page            Bounties | https://www.torn.com/bounties.php
@@ -50,7 +50,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.12.2'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.12.3'; // keep in step with @version and the version given to FatFrogHubClient below
     const KEY = 'fatfrog:filters:v1';
     const TRACKS = ['Uptown', 'Withdrawal', 'Underdog', 'Parkland', 'Docks', 'Commerce', 'Two Islands', 'Industrial',
         'Vector', 'Mudpit', 'Hammerhead', 'Sewage', 'Meltdown', 'Speedway', 'Stone Park', 'Convict'];
@@ -91,13 +91,16 @@
         oneTapJoin: false,      // tapping "Join this Race" goes straight to the real Join link (see oneTapJoin below)
         seeded: Object.keys(SEEDS),
         rules: Object.values(SEEDS).map(f => f()),
+        // Two named sets of racing rules (e.g. day and night); `rules` is always the active set's list.
+        racingSet: 0,
+        racingSets: null,       // filled in by linkSets()
         hospital: { enabled: true, mode: 'hide', collapsed: true, rules: [] },
         bounties: { enabled: true, mode: 'hide', collapsed: true, rules: [] },
         auctions: { enabled: true, mode: 'hide', collapsed: true, rules: [], pagination: false, keepMine: true },
     });
 
     function loadSettings() {
-        const d = DEFAULTS();
+        const d = linkSets(DEFAULTS());
         // One-off: pick up settings saved in this page by v0.1–0.2 (Torn PDA / no Tampermonkey storage).
         const s = store.get(KEY, null) || store.get('fatfrog:racing-rules:v1', null) || store.get('rr_settings_v1', null);
         if (!s || typeof s !== 'object') return d;
@@ -110,6 +113,7 @@
             hospital: { ...d.hospital, ...(s.hospital || {}) },
             bounties: { ...d.bounties, ...(s.bounties || {}) },
             auctions: { ...d.auctions, ...(s.auctions || {}) },
+            racingSets: Array.isArray(s.racingSets) ? s.racingSets : null,   // none saved yet: built from `rules`
         };
         if (!Array.isArray(out.hospital.rules)) out.hospital.rules = [];
         if (!Array.isArray(out.bounties.rules)) out.bounties.rules = [];
@@ -129,10 +133,41 @@
             delete out.always;
         }
         for (const [k, make] of Object.entries(SEEDS)) {
-            if (!out.seeded.includes(k)) { out.rules.unshift(make()); out.seeded.push(k); }
+            if (!out.seeded.includes(k)) {
+                out.rules.unshift(make());
+                if (Array.isArray(out.racingSets)) out.racingSets.forEach((st, i) => { if (i !== out.racingSet && Array.isArray(st.rules)) st.rules.unshift(make()); });
+                out.seeded.push(k);
+            }
         }
-        return out;
+        return linkSets(out);
     }
+    // Racing filter sets. Before 0.12.3 there was one list of racing rules: it becomes the first set, and the
+    // second starts as a copy of it. Afterwards `rules` is the very same list as the active set's, so the rules
+    // panel and the rules engine work on it as before.
+    const SET_NAMES = [['Day', '☀️'], ['Night', '🌙']];
+    function linkSets(o) {
+        const old = Array.isArray(o.racingSets) ? o.racingSets : [];
+        o.racingSet = o.racingSet === 1 ? 1 : 0;
+        o.racingSets = SET_NAMES.map(([name, short], i) => {
+            const st = old[i] && typeof old[i] === 'object' ? old[i] : {};
+            return {
+                name: typeof st.name === 'string' && st.name.trim() ? st.name.trim().slice(0, 20) : name,
+                short: typeof st.short === 'string' && st.short.trim() ? st.short.trim() : short,
+                rules: Array.isArray(st.rules) ? st.rules : (i === o.racingSet ? o.rules : clone(o.rules)),
+            };
+        });
+        o.rules = o.racingSets[o.racingSet].rules;
+        return o;
+    }
+    function useSet(i) {
+        if (i !== 0 && i !== 1 || i === settings.racingSet) return;
+        settings.racingSet = i;
+        settings.rules = settings.racingSets[i].rules;
+        save();
+        if (panel && PG === PAGES.racing) { renderRules(); renderSetButtons(); }
+    }
+    // Short names: up to 3 characters, or one emoji (an emoji can be several characters underneath).
+    const shortOk = (t) => { const a = Array.from(t.trim()); return a.length >= 1 && a.length <= 3; };
     let settings = loadSettings();
     const areaOn = (k) => !settings.areas || settings.areas[k] !== false;
     function save() { store.set(KEY, settings); schedule(); }
@@ -838,6 +873,7 @@
                 h('span', { class: 'rr-title', onclick: toggle }, label()),
                 h('span', { class: 'rr-count' }),
                 h('span', { class: 'rr-ctl' },
+                    PG === PAGES.racing ? h('span', { class: 'rr-sets', role: 'group', 'aria-label': 'Filter set' }) : null,
                     PG.sort ? select([['start', 'Sort: start time'], ['joined', 'Sort: # joined'], ['off', 'Sort: Torn order']], settings.sort, v => { settings.sort = v; save(); }, 'rr-sort') : null,
                     select([['hide', 'Hide'], ['dim', 'Dim']], cfg.mode, v => { cfg.mode = v; save(); }, 'rr-mode'),
                     h('label', { title: 'All rules on/off' },
@@ -846,6 +882,20 @@
             h('div', { class: 'rr-body' }));
         if (PG.after) anchor.after(panel); else anchor.parentElement.insertBefore(panel, anchor);
         renderRules();
+        renderSetButtons();
+    }
+
+    // The two filter-set buttons on the racing filter bar: the active one is lit; tapping the other switches
+    // to it. Only changes which rules apply on this page (no request). Phones show the short name.
+    function renderSetButtons() {
+        const box = panel && panel.querySelector('.rr-sets');
+        if (!box) return;
+        box.innerHTML = '';
+        settings.racingSets.forEach((st, i) => box.append(h('button', {
+            type: 'button', class: 'rr-set' + (i === settings.racingSet ? ' rr-set-on' : ''),
+            'aria-pressed': String(i === settings.racingSet), 'aria-label': 'Use the ' + st.name + ' filter set',
+            onclick: () => useSet(i),
+        }, h('span', { class: 'rr-set-long' }, st.name), h('span', { class: 'rr-set-short' }, st.short))));
     }
 
     function ensurePanel() {
@@ -1414,7 +1464,7 @@
     const hub = FatFrogHubClient({
         id: 'fat-frog-filters',
         name: 'Fat Frog Filters',
-        version: '0.12.2',
+        version: '0.12.3',
         access: '',                     // no API key needed (Lily Pad shows its own "No key needed" tag)
         iconPath: 'M28 58H92L68 81V98L52 90V81Z',   // funnel (our own drawing; not in FROG_SYMBOLS)
         visibility: 'public',
@@ -1439,7 +1489,8 @@
             },
         },
         settings: {
-            tabs: [{ id: 'areas', label: 'Areas' }, { id: 'general', label: 'Racing' }, { id: 'hospital', label: 'Hospital' }, { id: 'bounties', label: 'Bounties' }, { id: 'auctions', label: 'Auctions' }],
+            // Areas first, then A–Z. Lily Pad adds its own Details tab after these.
+            tabs: [{ id: 'areas', label: 'Areas' }, { id: 'auctions', label: 'Auctions' }, { id: 'bounties', label: 'Bounties' }, { id: 'hospital', label: 'Hospital' }, { id: 'general', label: 'Racing' }],
             render(tab, el) { renderSettingsTab(tab, el); },
         },
     });
@@ -1462,6 +1513,28 @@
                 ui.toggle({ label: 'Racing rules on', hint: 'Always show rules still apply when this is off.', value: settings.enabled, onChange: v => { settings.enabled = v; save(); } }),
                 ui.choice({ label: 'Hide rules', options: [['hide', 'Hide'], ['dim', 'Dim']], value: settings.mode, onChange: v => { settings.mode = v; save(); } }),
                 ui.note('Rules are edited in the Racing filters panel above the Custom Events list.'),
+                ui.group('Filter sets'),
+                ui.note('Two sets of racing rules, e.g. one for when you\'re online and one for going offline. Switch between them with the two buttons on the Racing filters bar. Everything else on this tab is shared.'),
+                ...settings.racingSets.flatMap((st, i) => {
+                    const other = settings.racingSets[1 - i];
+                    const msg = ui.note('');
+                    return [
+                        ui.text({ label: 'Set ' + (i + 1) + ' name', hint: 'Shown on wider screens.', value: st.name, onChange: v => {
+                            if (v.trim()) { st.name = v.trim().slice(0, 20); save(); if (panel) renderSetButtons(); }
+                        } }),
+                        ui.text({ label: 'Set ' + (i + 1) + ' short name', hint: 'Shown on phones: up to 3 letters, or an emoji.', value: st.short, onChange: v => {
+                            if (shortOk(v)) { st.short = v.trim(); save(); if (panel) renderSetButtons(); msg.textContent = ''; }
+                            else msg.textContent = 'Use 1 to 3 letters, or one emoji.';
+                        } }),
+                        ui.button({ label: 'Copy ' + st.name + '\'s rules to ' + other.name, hint: other.name + '\'s own rules are replaced.', text: 'Copy', onClick: () => {
+                            if (!confirm('Replace ' + other.name + '\'s racing rules with a copy of ' + st.name + '\'s?')) return;
+                            other.rules.splice(0, other.rules.length, ...clone(st.rules).map(r => ({ ...r, id: uid() })));
+                            save(); if (panel && PG === PAGES.racing) renderRules();
+                            msg.textContent = 'Copied to ' + other.name + '.';
+                        } }),
+                        msg,
+                    ];
+                }),
                 ui.group('Sorting'),
                 ui.select({ label: 'Sort races', options: [['start', 'Start time, then most joined'], ['joined', 'Most joined first, then start time'], ['off', "Torn's order"]], value: settings.sort, onChange: v => { settings.sort = v; save(); } }),
                 ui.choice({ label: '"Waiting" races', hint: 'Where they go when sorting by start time, and among races with the same number joined.', options: [['top', 'Top'], ['bottom', 'Bottom']], value: settings.waiting, onChange: v => { settings.waiting = v; save(); } }),
@@ -1583,7 +1656,14 @@
     .rr-hint { color: #9a9a9a; font-size: 11px; margin: 3px 0; }
     .rr-err { color: #ff8a8d; min-height: 14px; }
     .rr-btns { display: flex; flex-wrap: wrap; }
+    .rr-sets { display: inline-flex; border: 1px solid #555; border-radius: 4px; overflow: hidden; }
+    .rr-set { background: #1d1d1d; color: #bbb; border: 0; border-left: 1px solid #555; padding: 2px 8px; font-size: 12px; cursor: pointer; min-height: 22px; }
+    .rr-set:first-child { border-left: 0; }
+    .rr-set-on { background: #2e6b3f; color: #fff; font-weight: 700; }
+    .rr-set-short { display: none; }
     `;
+    // Phones: short set names on the filter bar (kept out of the #ffh-modal copy below, which can't hold @media).
+    const cssNarrow = `@media (max-width: 600px) { .rr-set .rr-set-long { display: none; } .rr-set .rr-set-short { display: inline; } }`;
     // Inside Fat Frog Hub, the hub resets margins and padding on everything in its window. Repeat our own
     // component styles scoped to the hub window (#ffh-modal) so our controls keep their spacing.
     const hubScoped = css.split('}').map(r => {
@@ -1594,7 +1674,7 @@
         return sel.split(',').map(x => '#ffh-modal ' + x.trim()).join(', ') + ' {' + r.slice(k + 1) + '}';
     }).join('\n');
     const style = document.createElement('style');
-    style.textContent = css + '\n' + hubScoped;
+    style.textContent = css + '\n' + hubScoped + '\n' + cssNarrow;
     document.head.append(style);
 
 
