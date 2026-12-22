@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.9
+// @version      0.13.10
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Script list rows are shorter: "last seen" now only shows on each script's settings page.
+// @fatfrog-notes Long update notes are no longer cut off for good: Read more opens the full text, and the Details tab always shows it in full.
 // ==/UserScript==
 
 /*
@@ -60,7 +60,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.9';
+  const VERSION = '0.13.10';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -286,7 +286,8 @@
       details: typeof a.details === 'string' && /^details\/[a-z0-9-]{1,60}\.md$/.test(a.details) ? a.details : ''
     };
   }
-  // What's new, cut at a word (with …) if it's longer than about two lines.
+  // What's new: kept in full (up to 1,000 characters), and cut at a word (with …) for the update strips
+  // when it's longer than about two lines. Read more shows the rest.
   const shortNotes = (t) => { t = String(t || '').trim(); return t.length <= 200 ? t : t.slice(0, 200).replace(/\s+\S*$/, '') + '…'; };
   const safeInstall = (u) => (typeof u === 'string' && /^https:\/\/(greasyfork\.org|update\.greasyfork\.org|github\.com|raw\.githubusercontent\.com)\//.test(u) ? u : '');
 
@@ -346,7 +347,7 @@
           version: e.version.slice(0, 20),
           name: String(e.name || id).slice(0, 80),
           install: safeInstall(e.install),
-          notes: shortNotes(e.notes),
+          notes: str(e.notes, 1000).trim(),
           description: String(e.description || '').slice(0, 140),
           icon: String(e.icon || '').slice(0, 20),
           iconPath: safePath(e.iconPath),
@@ -645,6 +646,7 @@
       #${NS}-modal .${NS}-supd.wait{background:#2e2717;border-top-color:#5c4a1c}
       #${NS}-modal .${NS}-supd.foot.wait{border-color:#5c4a1c}
       #${NS}-modal .${NS}-supd.wait .txt{color:#ffe8b3}
+      #${NS}-modal .${NS}-more-link{background:none;border:0;padding:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit;white-space:nowrap}
       #${NS}-modal .${NS}-supd .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
       #${NS}-modal .${NS}-supd .txt b{font-size:12px;color:#fff}
       #${NS}-modal .${NS}-about{display:flex;flex-direction:column;gap:8px}
@@ -937,8 +939,10 @@
     ov.innerHTML = `<div id="${NS}-modal" role="dialog" aria-label="Lily Pad"></div>`;
     ov.addEventListener('click', (e) => {
       if (e.target === ov) { closeModal(); return; }
-      const t = e.target.closest ? e.target.closest('[data-upd],[data-upd-later]') : null;
+      const t = e.target.closest ? e.target.closest('[data-upd],[data-upd-later],[data-notes-tab],[data-notes-unfold]') : null;
       if (!t) return;
+      if (t.hasAttribute('data-notes-unfold')) { const box = t.closest('.' + NS + '-notes'); box.querySelector('.s').hidden = true; box.querySelector('.f').hidden = false; return; }
+      if (t.dataset.notesTab) { openPage(t.dataset.notesTab, DETAILS_TAB); return; }
       const redraw = () => { if (page) renderPage(); else renderModal(); };
       if (t.dataset.upd) setTimeout(() => { markUpdating(t.dataset.upd); redraw(); }, 0); // the link still opens the install page
       else { unmarkUpdating(t.dataset.updLater); redraw(); }
@@ -995,11 +999,20 @@
     </div>`;
   }
 
+  // Update notes for a strip: short, with Read more when cut. Read more opens the script's Details tab
+  // (full notes under Latest changes) when it has one, or unfolds the full text in place.
+  function notesHTML(notes, id) {
+    if (!notes) return '';
+    const cut = shortNotes(notes);
+    if (cut === notes) return `<div>${esc(notes)}</div>`;
+    if (id && aboutOf(id) && seen[id]) return `<div>${esc(cut)} <button type="button" class="${NS}-more-link" data-notes-tab="${esc(id)}">Read more</button></div>`;
+    return `<div class="${NS}-notes"><span class="s">${esc(cut)} <button type="button" class="${NS}-more-link" data-notes-unfold>Read more</button></span><span class="f" hidden>${esc(notes)}</span></div>`;
+  }
   // A newer Lily Pad: a blue bar under the title, with what's new (the new version's @fatfrog-notes).
   function hubUpdateHTML() {
     const u = updateFor(HUB_ID, VERSION);
     if (!u) return '';
-    return `<div class="${NS}-hubupd"><div class="txt"><b>Lily Pad v${esc(u.version)} is ready</b>${u.notes ? `<div>${esc(u.notes)}</div>` : ''}</div>
+    return `<div class="${NS}-hubupd"><div class="txt"><b>Lily Pad v${esc(u.version)} is ready</b>${notesHTML(u.notes)}</div>
       ${u.install ? `<a class="${NS}-btn primary blue" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
   }
   // A script with a newer version: a blue strip across the bottom of its row in Your scripts, like Lily Pad's
@@ -1017,7 +1030,7 @@
       return `<div class="${cls} wait"><div class="txt"><b>Updating to v${esc(to)}</b><div>${how} Lily Pad sees the new version once it runs.</div></div>
         <span class="${NS}-row">${go}<button class="${NS}-btn sm" data-upd-later="${esc(s.id)}">Not now</button></span></div>`;
     }
-    return `<div class="${cls}"><div class="txt"><b>v${esc(u.version)} is ready</b>${u.notes ? `<div>${esc(u.notes)}</div>` : ''}</div>
+    return `<div class="${cls}"><div class="txt"><b>v${esc(u.version)} is ready</b>${notesHTML(u.notes, s.id)}</div>
       ${u.install ? `<a class="${NS}-btn sm primary blue" data-upd="${esc(s.id)}" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
   }
   function updateStatusText() {
