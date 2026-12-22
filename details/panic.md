@@ -1,4 +1,4 @@
-Panic puts a one-tap cash deposit in your side menu on every Torn page, so you can bank your money fast when you are carrying too much or under attack. Tap it and your cash goes into the first vault you can use, in the order you choose.
+Panic puts a one-tap cash deposit in your side menu, so you can bank your money fast when you are carrying too much or under attack. Tap it and your cash goes into the first vault you can use, in the order you choose.
 
 ## What you get
 - **One-tap deposits** to a Ghost Trade, your faction vault, your company vault or your Private Island vault
@@ -12,4 +12,4 @@ Panic puts a one-tap cash deposit in your side menu on every Torn page, so you c
 - For Ghost Trades, open the trade you want to use. Panic remembers it for up to 6 hours, the time Torn trades last. You can limit this to trades that mention a keyword.
 - Tap the side-menu button, or the big overlay button when it appears.
 
-Panic uses no API key and sends nothing of its own. It fills in Torn's own deposit box and presses Torn's own button, once per tap.
+It fills in Torn's own deposit box and presses Torn's own button, once per tap.

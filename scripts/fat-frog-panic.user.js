@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Panic
 // @namespace    fatfrog.torn.panic
-// @version      0.9.0
+// @version      0.9.1
 // @description  One-click cash deposit to Ghost Trade / Faction / Company / Private Island vaults, with an attack-aware full-screen panic catcher (configurable thresholds), a collapsible edge-docked control cluster and an optional desktop keybind. Settings live in Lily Pad (the Fat Frog hub) if installed, or this script's own pop-up. All actions are user-initiated; no non-API network requests are ever made by this script, and it never uses an API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   panic
 // @fatfrog-icon M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100
 // @fatfrog-summary One-click cash deposits and an attack-aware panic button
-// @fatfrog-notes Fixes the panic button doing nothing on desktop Torn (it now finds the desktop sidebar's status icons), and says so when it can't tell where to deposit. Settings live in Lily Pad.
+// @fatfrog-notes Panic's own settings now show where it works, that it needs no API key, and its Terms of Service when Lily Pad isn't installed.
 // @fatfrog-page Everywhere
 // @fatfrog-key none
 // @fatfrog-tos-storage Only locally (your settings and Ghost trade ID, in this browser)
@@ -1219,6 +1219,9 @@
             value: SETTINGS.clusterLocked,
             onChange: (v) => saveSettings({ clusterLocked: v })
         }));
+        // Without Lily Pad there is no Details tab, so show the same facts here. With it, Lily Pad's own
+        // Details tab already does, and showing them twice would be a duplicate.
+        if (!hub.installed()) hub.renderDetails(el);
     }
 
     // ------------------------------------------------------------------
@@ -1782,13 +1785,24 @@
     const hub = FatFrogHubClient({
         id: 'panic',
         name: 'Fat Frog Panic',
-        version: '0.9.0',
+        version: '0.9.1',
         access: '',
         reason: "Doesn't use an API key; deposits cash with the buttons already on the page you're viewing",
         hasOwnKey: false,
         iconPath: 'M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100',
         visibility: 'public',
         siteWide: true,
+        details: {
+            pages: [{ name: 'Everywhere' }],
+            key: { level: 'none', optional: false },
+            tos: {
+                storage: 'Only locally (your settings and Ghost trade ID, in this browser)',
+                sharing: 'Nobody',
+                purpose: 'Other (personal convenience: one-tap cash deposits)',
+                key: 'Not stored / Not shared (no API key used)',
+                level: 'None (no API key used)'
+            }
+        },
         settings: {
             tabs: [{ id: 'deposit', label: 'Deposit' }, { id: 'panic', label: 'Panic' }, { id: 'controls', label: 'Controls' }],
             render(tab, el) {

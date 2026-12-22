@@ -293,9 +293,9 @@
     },
     "panic": {
       "name": "Fat Frog Panic",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-panic.user.js",
-      "notes": "Fixes the panic button doing nothing on desktop Torn (it now finds the desktop sidebar's status icons), and says so when it can't tell where to deposit. Settings live in Lily Pad.",
+      "notes": "Panic's own settings now show where it works, that it needs no API key, and its Terms of Service when Lily Pad isn't installed.",
       "description": "One-click cash deposits and an attack-aware panic button",
       "visibility": "public",
       "iconPath": "M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100",
