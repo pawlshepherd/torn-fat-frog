@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Russian Roulette
 // @namespace    fatfrog.torn.russian-roulette
-// @version      0.9.1
+// @version      0.9.3
 // @description  Russian Roulette helper: today's profit or loss in place of the page title (from the page, or exactly from your Torn logs with an optional key), countdowns on lobby matches, your bet filled with all your cash, the confirm button under your finger, and optional hiding of Acts of Courage.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=russianRoulette*
@@ -13,16 +13,16 @@
 // @fatfrog-id   russian-roulette
 // @fatfrog-icon M40 77a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM60 67h0M68.7 72h0M68.7 82h0M60 87h0M51.3 82h0M51.3 72h0
 // @fatfrog-summary Daily profit/loss, match countdowns, all-cash bet and confirm button helper (optional key)
-// @fatfrog-notes Details page in Lily Pad, and settings now say "Lily Pad key".
+// @fatfrog-notes The optional key is now a small custom key of your own (log only), with a link to make it; the Lily Pad key is no longer used. Terms are shown next to the key box, and settings no longer repeat themselves.
 // @fatfrog-page            Russian Roulette | https://www.torn.com/page.php?sid=russianRoulette
-// @fatfrog-key             full optional
+// @fatfrog-key             custom optional
 // @fatfrog-key-why         Reads your Russian Roulette win and loss log entries to work out today's exact profit or loss, including games played on other devices
 // @fatfrog-key-selections  user.log
 // @fatfrog-tos-storage     Only locally (today's total, your settings and any own key, in this browser)
 // @fatfrog-tos-sharing     Nobody
 // @fatfrog-tos-purpose     Public community tools (your own daily Russian Roulette profit/loss)
-// @fatfrog-tos-key         Stored / Used only for automation (own key, in this browser only); the Lily Pad key isn't stored by this script
-// @fatfrog-tos-level       Full, optional (or Custom with user.log); only Russian Roulette win and loss log entries are read
+// @fatfrog-tos-key         Stored / Used only for automation (your own custom key, in this browser only)
+// @fatfrog-tos-level       Custom (optional; user.log): only Russian Roulette win and loss log entries are read
 // ==/UserScript==
 
 /*
@@ -47,13 +47,9 @@
  *   lost per game). Stored in this browser only.
  * - MutationObservers only read the page and change layout/inputs locally. Nothing is clicked.
  *
- * TERMS OF SERVICE
- *   (Same wording as the @fatfrog-tos-* header lines and the table in the script's settings.)
- *   Data Storage:          Only locally (today's total, your settings and any own key, in this browser)
- *   Data Sharing:          Nobody
- *   Purpose of Use:        Public community tools (your own daily Russian Roulette profit/loss)
- *   Key Storage & Sharing: Stored / Used only for automation (own key, in this browser only); the Lily Pad key isn't stored by this script
- *   Key Access Level:      Full, optional (or Custom with user.log); only Russian Roulette win and loss log entries are read
+ * TERMS OF SERVICE: the @fatfrog-tos-* header lines above (word for word the same as the
+ *   `details` given to FatFrogHubClient below, which this script shows in its own settings
+ *   when Lily Pad isn't installed; Lily Pad shows them on its Details tab).
  */
 
 (function () {
@@ -67,7 +63,7 @@
     hideTitle: true,     // hide the words "Russian Roulette" (the frog and the total stay)
     timers: true,        // countdowns on open matches in the lobby
     hideAoc: false,      // hide the x2/x3 Acts of Courage buttons
-    keyUse: 'none',      // optional API key: 'none' | 'shared' (Lily Pad key) | 'own'
+    keyUse: 'none',      // optional API key: 'none' | 'own' (a custom key with "log"; the Lily Pad key isn't used)
     apiKey: '',          // own key, only used when keyUse is 'own'
     autoBet: true,       // fill the bet box with all your cash
     moveConfirm: true,   // move the confirm button to where you tapped
@@ -86,6 +82,8 @@
     try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) { console.warn('[Fat Frog Russian Roulette] could not save', e); }
   };
   load();
+  // 0.9.3: the Lily Pad key option was removed (it would have to be a Full key for every script).
+  if (s.keyUse === 'shared') save({ keyUse: 'none' });
 
   // The "day" the total belongs to: today in TCT, shifted back by the reset hour.
   const gameDay = () => new Date(Date.now() - s.resetHour * 3600000).toISOString().slice(0, 10);
@@ -647,17 +645,30 @@
   const hub = FatFrogHubClient({
     id: 'russian-roulette',
     name: 'Fat Frog Russian Roulette',
-    version: '0.9.1',
+    version: '0.9.3',
     access: 'full',
     selections: { user: ['log'] },
     keyOptional: true,
     keyUse: s.keyUse,
     hasOwnKey: s.keyUse === 'own' && !!s.apiKey,
-    reason: 'Optional: reads your Russian Roulette win/loss logs for an exact daily total.',
+    reason: 'Reads your Russian Roulette win and loss log entries to work out today\'s exact profit or loss, including games played on other devices',
     iconPath: 'M40 77a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM60 67h0M68.7 72h0M68.7 82h0M60 87h0M51.3 82h0M51.3 72h0',
     visibility: 'public',
     pageUrl: 'https://www.torn.com/page.php?sid=russianRoulette',
     pageName: 'Russian Roulette',
+    // Word for word the @fatfrog-page / -key* / -tos-* header lines (Lily Pad's Details tab reads
+    // those); shown by hub.renderDetails() next to the key box, where the key is typed in.
+    details: {
+      pages: [{ name: 'Russian Roulette', url: 'https://www.torn.com/page.php?sid=russianRoulette' }],
+      key: { level: 'custom', optional: true, why: 'Reads your Russian Roulette win and loss log entries to work out today\'s exact profit or loss, including games played on other devices', selections: ['user.log'] },
+      tos: {
+        storage: 'Only locally (today\'s total, your settings and any own key, in this browser)',
+        sharing: 'Nobody',
+        purpose: 'Public community tools (your own daily Russian Roulette profit/loss)',
+        key: 'Stored / Used only for automation (your own custom key, in this browser only)',
+        level: 'Custom (optional; user.log): only Russian Roulette win and loss log entries are read'
+      }
+    },
     settings: {
       tabs: [{ id: 'total', label: 'Daily total' }, { id: 'game', label: 'Game' }],
       render(tab, el) {
@@ -755,51 +766,52 @@
 
   // Optional API key: Torn's own win/loss log entries give an exact total that also counts games
   // played on other devices. Without a key, the total comes from results seen on this page.
+  const KEY_CREATE_URL = 'https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=FatFrogRR&user=log';
   function renderKey(el) {
     const ui = hub.ui;
-    const ownRow = ui.text({ label: 'Your own key', hint: 'Full, or Custom with the "log" selection.', password: true, value: s.apiKey, placeholder: '16 characters',
+    const ownRow = ui.text({ label: 'Your own key', password: true, value: s.apiKey, placeholder: '16 characters',
       onChange: (v) => {
         save({ apiKey: v.trim() });
         hub.setOwnKey(!!s.apiKey);
         syncFromApi();
       } });
-    ownRow.style.display = s.keyUse === 'own' ? '' : 'none';
-    const tos = mk('div');
-    tos.style.cssText = 'display:grid;grid-template-columns:auto 1fr;border:1px solid #3a3a3a;border-radius:5px;overflow:hidden;font-size:11px';
-    // Same wording as the @fatfrog-tos-* header lines (Lily Pad's Details page shows those).
-    [['Data Storage', "Only locally (today's total, your settings and any own key, in this browser)"],
-     ['Data Sharing', 'Nobody'],
-     ['Purpose of Use', 'Public community tools (your own daily Russian Roulette profit/loss)'],
-     ['Key Storage & Sharing', "Stored / Used only for automation (own key, in this browser only); the Lily Pad key isn't stored by this script"],
-     ['Key Access Level', 'Full, optional (or Custom with user.log); only Russian Roulette win and loss log entries are read']]
-      .forEach(([k, v]) => {
-        const a = mk('div', '', k); a.style.cssText = 'padding:5px 8px;border-top:1px solid #333;color:#999;background:#262626';
-        const b = mk('div', '', v); b.style.cssText = 'padding:5px 8px;border-top:1px solid #333;color:#ccc';
-        tos.append(a, b);
-      });
+    // Opens Torn's new-key page with only "log" ticked (a link: one tap, one page).
+    const makeRow = mk('div', 'ffs-row');
+    const ml = mk('div', 'ffs-label');
+    ml.append(mk('span', '', 'Need a key?'), mk('span', 'ffs-hint', 'Opens Torn\'s new-key page with only "log" ticked.'));
+    const link = mk('a', 'ffs-btn', 'Create a key on Torn');
+    link.href = KEY_CREATE_URL;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.style.textDecoration = 'none';
+    const mc = mk('div', 'ffs-ctl');
+    mc.append(link);
+    makeRow.append(ml, mc);
+    const showOwn = () => { ownRow.style.display = makeRow.style.display = s.keyUse === 'own' ? '' : 'none'; };
+    showOwn();
     el.append(
       ui.group('Torn API key (optional)'),
-      ui.note('With a key, today\'s total comes from your Torn logs, so it\'s exact and includes games played on other devices. Reading logs needs a Full key (or a custom key with "log").'),
-      ui.choice({ label: 'Key', options: [['none', 'None'], ['shared', 'Lily Pad key'], ['own', 'Own key']], value: s.keyUse,
-        onChange: (v) => {
-          save({ keyUse: v });
-          ownRow.style.display = v === 'own' ? '' : 'none';
-          hub.setKeyUse(v);
-          hub.setOwnKey(v === 'own' && !!s.apiKey);
+      ui.toggle({ label: 'Use my own key', hint: 'A small custom key just for this script.', value: s.keyUse === 'own',
+        onChange: (on) => {
+          save({ keyUse: on ? 'own' : 'none' });
+          showOwn();
+          hub.setKeyUse(s.keyUse);
+          hub.setOwnKey(on && !!s.apiKey);
           apiErr = '';
           syncFromApi();
         } }),
       ownRow,
-      ui.group('Terms of Service'),
-      tos
+      makeRow
     );
+    // Page, key and Terms of Service, right where the key is typed in (with or without Lily Pad).
+    hub.renderDetails(el);
   }
 
   function renderGame(el) {
     const ui = hub.ui;
     el.append(
       ui.group('Bet'),
-      ui.toggle({ label: 'Fill the bet with all my cash', hint: 'Only types into the bet box. You still press Start or Join yourself.', value: s.autoBet,
+      ui.toggle({ label: 'Fill the bet with all my cash', hint: 'Only types into the bet box.', value: s.autoBet,
         onChange: (v) => { save({ autoBet: v }); if (v) fillBet(); } }),
       ui.group('Confirm button'),
       ui.toggle({ label: 'Move it to where I tapped', hint: 'After Start or Join, the Yes/Join confirm button jumps under your finger, so a second tap in the same spot confirms.', value: s.moveConfirm,
@@ -1118,7 +1130,7 @@ html.fatfrog-rr-noaoc button[data-id="2"],html.fatfrog-rr-noaoc button[data-id="
   let apiSoon = 0;
   const apiListeners = new Set();
   const tellApi = () => apiListeners.forEach((f) => { try { f(); } catch (e) { apiListeners.delete(f); } });
-  const apiKey = () => (s.keyUse === 'own' ? s.apiKey : s.keyUse === 'shared' ? hub.key('') : '');
+  const apiKey = () => (s.keyUse === 'own' ? s.apiKey : '');
   // Start of today's game day, in Unix seconds (Torn City Time, at the new-day hour).
   const dayStartS = () => { const d = gameDay(); return Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 1000 + s.resetHour * 3600; };
 
@@ -1195,7 +1207,7 @@ html.fatfrog-rr-noaoc button[data-id="2"],html.fatfrog-rr-noaoc button[data-id="
 
   // Keep the total right when the hub's number format changes, another tab adds a game, or the
   // new day starts while the page is open.
-  hub.onChange(() => { paintTotal(); if (s.keyUse === 'shared') syncFromApi(); });
+  hub.onChange(paintTotal);
   window.addEventListener('storage', (e) => { if (e.key === STORE) { load(); applyClasses(); paintTotal(); paintTimers(); renameHeading(); } });
   setInterval(paintTotal, 60000);
   // Countdowns tick once a second (local text only; nothing is written when there are no matches).
