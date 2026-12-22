@@ -126,7 +126,7 @@
     // ─── Fat Frog Hub ────────────────────────────────────────────────────────
     // >>> fatfrog-client (copied from lib/fat-frog-hub-client.js by tools/build.js; don't edit here) >>>
     /* ------------------------------------------------------------------
-     * Fat Frog Hub client v3, copied into each Fat Frog script by tools/build.js (don't edit copies).
+     * Fat Frog Hub client v4, copied into each Fat Frog script by tools/build.js (don't edit copies).
      *
      * The script works on its own, and with the hub installed it:
      * - uses the shared API key and universal settings,
@@ -157,6 +157,16 @@
      *     audience: '39th Family',                   // who a faction-only script is for (shown in the hub)
      *     pageUrl: 'https://www.torn.com/hospitalview.php', // a Torn page where the script runs; the hub links to it
      *     pageName: 'Hospital',                      //   when its settings are opened somewhere it isn't running
+     *     details: {                                 // the exact same facts as the script's @fatfrog-* header lines
+     *       pages: [{ name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' }], // or [{ name: 'Everywhere' }]
+     *       key: { level: 'minimal', optional: false, why: 'Reads your life and medical cooldown', selections: ['user.bars'] },
+     *       tos: { storage: '…', sharing: '…', purpose: '…', key: '…', level: '…' }, // the five ToS rows, word for word
+     *       sites: [{ host: 'api.imgbb.com', why: 'Only when you press Upload', tos: 'https://imgbb.com/tos' }] // omit if none
+     *     },                                          // -> hub.renderDetails(el) / hub.detailsHtml() draw this wherever
+     *                                                  //    it's needed, once installed, without a network request.
+     *                                                  //    Lily Pad's own Details tab (before install, and its own
+     *                                                  //    "Details" tab once installed) is unaffected - it keeps
+     *                                                  //    reading the header via tools/build.js, same as before.
      *     settings: {
      *       tabs: [{ id: 'single', label: 'Single' }, { id: 'sequence', label: 'Sequence' }],
      *       render(tab, el) {
@@ -297,6 +307,55 @@
           if (onClick) b.addEventListener('click', onClick);
           return row(label, hint, [b]);
         }
+      };
+
+      // ---------- shared "Details" content (page / key / ToS) ----------
+      // Built once from meta.details, which is the same facts as the script's own @fatfrog-* header
+      // lines (word for word, not a paraphrase of them) - so there is exactly one place a script
+      // writer decides what these say, and both Lily Pad's Details tab (which reads the header via
+      // tools/build.js, before and after install) and the script's own standalone view (drawn here,
+      // from meta.details, with no network request) show the same thing. The long write-up and any
+      // screenshots stay Lily-Pad-only: those come from GitHub, which a script promising "no network
+      // requests" can't fetch for itself.
+      const cap1 = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : s);
+      const detailsRows = () => {
+        const d = meta.details || {};
+        const rows = [];
+        if (d.pages && d.pages.length) {
+          rows.push(['Where it works', d.pages.map((p) => p.name).join(', ')]);
+        }
+        if (d.key) {
+          const lvl = d.key.level === 'none' ? 'None' : cap1(d.key.level) + (d.key.optional ? ' (optional)' : '');
+          rows.push(['API key', lvl + (d.key.why ? ' \u2014 ' + d.key.why : '')]);
+          if (d.key.selections && d.key.selections.length) rows.push(['Key selections', d.key.selections.join(', ')]);
+        }
+        if (d.tos) {
+          rows.push(['Data Storage', d.tos.storage]);
+          rows.push(['Data Sharing', d.tos.sharing]);
+          rows.push(['Purpose of Use', d.tos.purpose]);
+          rows.push(['Key Storage & Sharing', d.tos.key]);
+          rows.push(['Key Access Level', d.tos.level]);
+        }
+        if (d.sites && d.sites.length) {
+          rows.push(['Also contacts', d.sites.map((s) => s.host + (s.why ? ' (' + s.why + ')' : '')).join('; ')]);
+        }
+        return rows.filter(([, v]) => v);
+      };
+      // For scripts using the DOM-based `ui.*` style: draw a "Details" section into any element.
+      const renderDetails = (el) => {
+        addKit();
+        el.classList.add('ffs');
+        el.append(ui.group('Details'));
+        detailsRows().forEach(([label, value]) => el.append(row(label, '', [h('span', '', value)])));
+      };
+      // For scripts that build their settings as an HTML string (e.g. Folders): the same content,
+      // as a ready-made fragment. cls lets the host script reuse one of its own CSS classes for spacing.
+      const escD = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const detailsHtml = (cls) => {
+        const rows = detailsRows();
+        if (!rows.length) return '';
+        return `<div class="${cls || ''}"><b>Details</b><br>` +
+          rows.map(([l, v]) => `${escD(l)}: ${escD(v)}`).join('<br>') + '</div>';
       };
 
       // Draw one tab of this script's settings into el (used by the hub and by the own pop-up).
@@ -568,6 +627,10 @@
       const api = {
         installed: () => !!document.documentElement.dataset.fatfroghub,
         ui,
+        // The script's own page/key/ToS facts (see meta.details above), for standalone use only -
+        // call these when !api.installed(), since Lily Pad's own Details tab covers it otherwise.
+        renderDetails,
+        detailsHtml,
         // Open this script's settings: as a page in the hub if installed, otherwise its own pop-up.
         openSettings: (tab) => {
           if (api.installed() && settings) {

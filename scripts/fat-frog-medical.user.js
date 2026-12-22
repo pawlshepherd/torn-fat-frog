@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Medical
 // @namespace    fatfrog.torn.medical
-// @version      0.2.2
+// @version      0.2.3
 // @description  A Medical bar on the Items and Faction Armoury pages: one press uses the next medical item for a Full Heal or a Med Out, choosing the mix that costs the least medical cooldown. Needs a Minimal API key (perks, cooldowns, life, status, inventory).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/item.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   medical
 // @fatfrog-icon M50 60H70V72H82V88H70V100H50V88H38V72H50Z
 // @fatfrog-summary Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown
-// @fatfrog-notes Works on Torn's desktop sidebar as well as the phone one (reads hospital time and medical cooldown from both). Settings now say Lily Pad.
+// @fatfrog-notes Tidier settings: without Lily Pad, the API key tab shows where Medical works, what the key is for and its terms in one Details block (Lily Pad's Details tab covers this when installed). The blood bag order is explained once, and the duplicate version line is gone.
 // @fatfrog-page            Items | https://www.torn.com/item.php
 // @fatfrog-page            Faction Armoury | https://www.torn.com/factions.php?step=your#/tab=armoury
 // @fatfrog-key             minimal
@@ -44,7 +44,7 @@
  *  • No outside websites, no websockets.
  *
  * ─── ToS ─────────────────────────────────────────────────────────────────────
- *  The same five rows are in the header (@fatfrog-tos-…) and in the API key tab (TOS below).
+ *  The same five rows are in the header (@fatfrog-tos-…) and in `details` given to FatFrogHubClient.
  *  Data Storage ......... Only locally (settings, and the last perks, cooldown, life, status and medical item
  *                         counts read from the API or the armoury page)
  *  Data Sharing ......... Nobody
@@ -57,19 +57,11 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.2.2'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.2.3'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:medical:settings';
     const CACHE_KEY = 'fatfrog:medical:cache';
     const OWN_KEY = 'fatfrog:medical:own-key';
     const ICON = 'M50 60H70V72H82V88H70V100H50V88H38V72H50Z'; // medical cross
-    // ToS rows shown in the API key tab. Keep word for word the same as the @fatfrog-tos-… header lines.
-    const TOS = [
-        ['Data Storage', 'Only locally (settings, and the last perks, cooldown, life, status and medical item counts read from the API or the armoury page)'],
-        ['Data Sharing', 'Nobody'],
-        ['Purpose of Use', 'Competitive advantage (quicker medical item use that wastes less cooldown)'],
-        ['Key Storage & Sharing', 'Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)'],
-        ['Key Access Level', 'Minimal (user perks, cooldowns, bars, profile, inventory)'],
-    ];
 
     // ─── Medical items (Torn wiki, Dec 2026) ─────────────────────────────────
     // mins = hospital minutes removed, life = % of max life restored, cd = medical cooldown minutes.
@@ -116,7 +108,7 @@
     // ─── Lily Pad (formerly Fat Frog Hub) ─────────────────────────────────────────────────
     // >>> fatfrog-client (copied from lib/fat-frog-hub-client.js by tools/build.js; don't edit here) >>>
     /* ------------------------------------------------------------------
-     * Fat Frog Hub client v3, copied into each Fat Frog script by tools/build.js (don't edit copies).
+     * Fat Frog Hub client v4, copied into each Fat Frog script by tools/build.js (don't edit copies).
      *
      * The script works on its own, and with the hub installed it:
      * - uses the shared API key and universal settings,
@@ -147,6 +139,16 @@
      *     audience: '39th Family',                   // who a faction-only script is for (shown in the hub)
      *     pageUrl: 'https://www.torn.com/hospitalview.php', // a Torn page where the script runs; the hub links to it
      *     pageName: 'Hospital',                      //   when its settings are opened somewhere it isn't running
+     *     details: {                                 // the exact same facts as the script's @fatfrog-* header lines
+     *       pages: [{ name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' }], // or [{ name: 'Everywhere' }]
+     *       key: { level: 'minimal', optional: false, why: 'Reads your life and medical cooldown', selections: ['user.bars'] },
+     *       tos: { storage: '…', sharing: '…', purpose: '…', key: '…', level: '…' }, // the five ToS rows, word for word
+     *       sites: [{ host: 'api.imgbb.com', why: 'Only when you press Upload', tos: 'https://imgbb.com/tos' }] // omit if none
+     *     },                                          // -> hub.renderDetails(el) / hub.detailsHtml() draw this wherever
+     *                                                  //    it's needed, once installed, without a network request.
+     *                                                  //    Lily Pad's own Details tab (before install, and its own
+     *                                                  //    "Details" tab once installed) is unaffected - it keeps
+     *                                                  //    reading the header via tools/build.js, same as before.
      *     settings: {
      *       tabs: [{ id: 'single', label: 'Single' }, { id: 'sequence', label: 'Sequence' }],
      *       render(tab, el) {
@@ -287,6 +289,55 @@
           if (onClick) b.addEventListener('click', onClick);
           return row(label, hint, [b]);
         }
+      };
+
+      // ---------- shared "Details" content (page / key / ToS) ----------
+      // Built once from meta.details, which is the same facts as the script's own @fatfrog-* header
+      // lines (word for word, not a paraphrase of them) - so there is exactly one place a script
+      // writer decides what these say, and both Lily Pad's Details tab (which reads the header via
+      // tools/build.js, before and after install) and the script's own standalone view (drawn here,
+      // from meta.details, with no network request) show the same thing. The long write-up and any
+      // screenshots stay Lily-Pad-only: those come from GitHub, which a script promising "no network
+      // requests" can't fetch for itself.
+      const cap1 = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : s);
+      const detailsRows = () => {
+        const d = meta.details || {};
+        const rows = [];
+        if (d.pages && d.pages.length) {
+          rows.push(['Where it works', d.pages.map((p) => p.name).join(', ')]);
+        }
+        if (d.key) {
+          const lvl = d.key.level === 'none' ? 'None' : cap1(d.key.level) + (d.key.optional ? ' (optional)' : '');
+          rows.push(['API key', lvl + (d.key.why ? ' \u2014 ' + d.key.why : '')]);
+          if (d.key.selections && d.key.selections.length) rows.push(['Key selections', d.key.selections.join(', ')]);
+        }
+        if (d.tos) {
+          rows.push(['Data Storage', d.tos.storage]);
+          rows.push(['Data Sharing', d.tos.sharing]);
+          rows.push(['Purpose of Use', d.tos.purpose]);
+          rows.push(['Key Storage & Sharing', d.tos.key]);
+          rows.push(['Key Access Level', d.tos.level]);
+        }
+        if (d.sites && d.sites.length) {
+          rows.push(['Also contacts', d.sites.map((s) => s.host + (s.why ? ' (' + s.why + ')' : '')).join('; ')]);
+        }
+        return rows.filter(([, v]) => v);
+      };
+      // For scripts using the DOM-based `ui.*` style: draw a "Details" section into any element.
+      const renderDetails = (el) => {
+        addKit();
+        el.classList.add('ffs');
+        el.append(ui.group('Details'));
+        detailsRows().forEach(([label, value]) => el.append(row(label, '', [h('span', '', value)])));
+      };
+      // For scripts that build their settings as an HTML string (e.g. Folders): the same content,
+      // as a ready-made fragment. cls lets the host script reuse one of its own CSS classes for spacing.
+      const escD = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const detailsHtml = (cls) => {
+        const rows = detailsRows();
+        if (!rows.length) return '';
+        return `<div class="${cls || ''}"><b>Details</b><br>` +
+          rows.map(([l, v]) => `${escD(l)}: ${escD(v)}`).join('<br>') + '</div>';
       };
 
       // Draw one tab of this script's settings into el (used by the hub and by the own pop-up).
@@ -558,6 +609,10 @@
       const api = {
         installed: () => !!document.documentElement.dataset.fatfroghub,
         ui,
+        // The script's own page/key/ToS facts (see meta.details above), for standalone use only -
+        // call these when !api.installed(), since Lily Pad's own Details tab covers it otherwise.
+        renderDetails,
+        detailsHtml,
         // Open this script's settings: as a page in the hub if installed, otherwise its own pop-up.
         openSettings: (tab) => {
           if (api.installed() && settings) {
@@ -587,15 +642,31 @@
     const hub = FatFrogHubClient({
         id: 'medical',
         name: 'Fat Frog Medical',
-        version: '0.2.2',
+        version: '0.2.3',
         access: 'minimal',
         selections: { user: ['perks', 'cooldowns', 'bars', 'profile', 'inventory'] },
-        reason: 'Reads your medical items, effectiveness perks, life, hospital time and cooldown',
+        reason: 'Reads your medical items, effectiveness and life regeneration perks, life, hospital time and medical cooldown', // same words as @fatfrog-key-why
         hasOwnKey: false, // with the hub, always the hub's shared key
         iconPath: ICON,
         visibility: 'public',
         pageUrl: 'https://www.torn.com/item.php',
         pageName: 'Items',
+        // Word for word the same as the @fatfrog-page / -key… / -tos-… header lines (Lily Pad's Details
+        // tab reads those). Shown in this script's own API key tab only when Lily Pad isn't installed.
+        details: {
+            pages: [
+                { name: 'Items', url: 'https://www.torn.com/item.php' },
+                { name: 'Faction Armoury', url: 'https://www.torn.com/factions.php?step=your#/tab=armoury' },
+            ],
+            key: { level: 'minimal', optional: false, why: 'Reads your medical items, effectiveness and life regeneration perks, life, hospital time and medical cooldown', selections: ['user.perks', 'user.cooldowns', 'user.bars', 'user.profile', 'user.inventory'] },
+            tos: {
+                storage: 'Only locally (settings, and the last perks, cooldown, life, status and medical item counts read from the API or the armoury page)',
+                sharing: 'Nobody',
+                purpose: 'Competitive advantage (quicker medical item use that wastes less cooldown)',
+                key: 'Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)',
+                level: 'Minimal (user perks, cooldowns, bars, profile, inventory)',
+            },
+        },
         settings: { tabs: [{ id: 'main', label: 'Settings' }, { id: 'key', label: 'API key' }], render: renderSettings },
     });
     // With the hub installed: always the hub's shared key. Without it: this script's own key (or Torn PDA's).
@@ -1282,7 +1353,7 @@
                 ui2.toggle({ label: 'Morphine', hint: '70 min · 15% · 20 min', value: S.morphine, onChange: v => save({ morphine: v }) }),
                 ui2.select({ label: 'Your blood type', hint: 'Blood bags: 120 min · 30% · 30 min (needs Intravenous Therapy). Torn\'s API doesn\'t give your blood type, so set it here: the wrong bag puts you in hospital for 90 minutes.',
                     options: [['off', 'Don\'t use blood bags'], ...Object.keys(BLOOD_OK).map(t => [t, t])], value: S.blood, onChange: v => set({ blood: v }) }),
-                ui2.toggle({ label: 'Also use other compatible blood bags', hint: 'Your own type is always used first. When it runs out, any type your blood can take, whichever there\'s most of. Applies to your items and the faction\'s.',
+                ui2.toggle({ label: 'Also use other compatible blood bags', hint: bloodHint(),
                     value: !!S.bloodAny, onChange: v => set({ bloodAny: v }) }),
                 ui2.group('Full Heal'),
                 ui2.number({ label: 'Good enough within', hint: '0 = always heal to 100%. For example 5: Full Heal may stop at 95% or more when that saves medical cooldown, and does nothing once you\'re at 95%+.',
@@ -1305,20 +1376,25 @@
                 if (cache.regenFlat) parts.push(`+${+cache.regenFlat.toFixed(2)}% from faction, company and property perks`);
                 box.append(ui2.note(`Life regeneration: ${+regenPct().toFixed(2)}% every 5 minutes (5% base${parts.length ? ', ' + parts.join(', ') : ''}). Used when the cooldown limit makes you wait.`));
             }
-            if (S.blood !== 'off' && BLOOD_OK[S.blood]) box.append(ui2.note(S.bloodAny ? `Blood bags used: ${S.blood} first, then ${BLOOD_OK[S.blood].filter(t => t !== S.blood).join(', ') || 'no others (only your own type is compatible)'}, most available first.` : `Blood bags used: ${S.blood} only.`));
-            box.append(ui2.note('Fat Frog Medical v' + VERSION));
         };
         fill();
+    }
+
+    // The blood bag order, said once (under the "compatible blood bags" switch), for your blood type.
+    function bloodHint() {
+        const tail = ' Applies to your items and the faction\'s.';
+        const ok = BLOOD_OK[S.blood];
+        if (!ok) return 'Your own type is always used first; when it runs out, any type your blood can take, whichever there\'s most of.' + tail;
+        const others = ok.filter(t => t !== S.blood);
+        if (!others.length) return `Your type (${S.blood}) can only take ${S.blood}, so this makes no difference.`;
+        return `${S.blood} first; when it runs out, ${others.join(', ')}, whichever there\'s most of.` + tail;
     }
 
     function renderKey(box) {
         const ui2 = hub.ui;
         const draw = message => {
             box.textContent = '';
-            box.append(
-                ui2.group('API key (needed)'),
-                ui2.note('Fat Frog Medical needs a Minimal key to read your medical items, effectiveness perks, life, hospital time and cooldown.'),
-            );
+            box.append(ui2.group('API key (needed)'));
             if (hub.installed()) {
                 box.append(ui2.note(hub.key('') ? '✓ Uses your Lily Pad key.' : 'Uses your Lily Pad key, which isn\'t set yet: add it in Lily Pad.'));
             } else {
@@ -1333,19 +1409,18 @@
             }
             if (message) box.append(ui2.note(message));
             if (apiError) box.append(ui2.note('Last API problem: ' + apiError));
-            const t = el('table', 'ffm-tos');
-            TOS.forEach(([k, v]) => {
-                const tr = t.insertRow();
-                tr.insertCell().textContent = k;
-                tr.insertCell().textContent = v;
-            });
-            const tos = el('a', null, 'Torn API terms');
-            tos.href = 'https://www.torn.com/api.html';
-            tos.target = '_blank';
-            tos.rel = 'noopener';
-            const n = ui2.note('The key is only sent to api.torn.com. ');
-            n.append(tos);
-            box.append(ui2.group('Terms of service'), t, n);
+            // Where it works, what the key is for and the ToS: Lily Pad's own Details tab shows these when
+            // it's installed, so they're only drawn here in the standalone view.
+            if (!hub.installed()) {
+                hub.renderDetails(box);
+                const tos = el('a', null, 'Torn API terms');
+                tos.href = 'https://www.torn.com/api.html';
+                tos.target = '_blank';
+                tos.rel = 'noopener';
+                const n = ui2.note('The key is only sent to api.torn.com. ');
+                n.append(tos);
+                box.append(n);
+            }
         };
         draw('');
     }
@@ -1392,8 +1467,6 @@
         .ffm-status { margin-top: 6px; color: #c9c9c9; font-size: 12px; }
         .ffm-status:empty { display: none; }
         .ffm-status.ffm-err { color: #ff8a8d; }
-        .ffm-tos { width: 100%; border-collapse: collapse; margin: 6px 0; }
-        .ffm-tos td, #ffh-modal .ffm-tos td { border: 1px solid #444; padding: 3px 6px; font-size: 11px; color: #ddd; background: none; }
     `;
     document.head.appendChild(style);
 
