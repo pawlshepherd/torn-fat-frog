@@ -129,9 +129,9 @@
     },
     "fat-frog-filters": {
       "name": "Fat Frog Filters",
-      "version": "0.12.1",
+      "version": "0.12.2",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-filters.user.js",
-      "notes": "Without Lily Pad, the Data settings tab now shows the same Details (pages, key and Terms of Service) as Lily Pad's Details tab; with Lily Pad, it no longer repeats them, the version number or the \"No API key needed\" line.",
+      "notes": "The Data settings tab is gone, along with its \"Reset everything\" button. Without Lily Pad, the Details (pages, key and Terms of Service) are now at the bottom of the Areas tab.",
       "description": "Hide and highlight races, hospital, bounty and auction rows with your own rules",
       "visibility": "public",
       "iconPath": "M28 58H92L68 81V98L52 90V81Z",

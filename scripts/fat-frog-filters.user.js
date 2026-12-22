@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Filters
 // @namespace    fatfrog.torn.fat-frog-filters
-// @version      0.12.1
+// @version      0.12.2
 // @description  Hide and highlight rows with your own rules: Raceway custom races (with sorting and car suggestions), the hospital list, bounties and the Auction House.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=racing*
@@ -17,7 +17,7 @@
 // @fatfrog-id   fat-frog-filters
 // @fatfrog-icon M28 58H92L68 81V98L52 90V81Z
 // @fatfrog-summary Hide and highlight races, hospital, bounty and auction rows with your own rules
-// @fatfrog-notes Without Lily Pad, the Data settings tab now shows the same Details (pages, key and Terms of Service) as Lily Pad's Details tab; with Lily Pad, it no longer repeats them, the version number or the "No API key needed" line.
+// @fatfrog-notes The Data settings tab is gone, along with its "Reset everything" button. Without Lily Pad, the Details (pages, key and Terms of Service) are now at the bottom of the Areas tab.
 // @fatfrog-page            Raceway | https://www.torn.com/page.php?sid=racing
 // @fatfrog-page            Hospital | https://www.torn.com/hospitalview.php
 // @fatfrog-page            Bounties | https://www.torn.com/bounties.php
@@ -42,7 +42,7 @@
  * - Auction House page links at both ends (off by default): a copy of Torn's page numbers. Tapping a number in
  *   the copy taps that same number in Torn's own bar: one tap = one click on a Torn link = one page change.
  * - Settings are stored in this browser only (localStorage). No API key is used.
- * - Terms of Service: the details block given to FatFrogHubClient (shown on the Data settings tab when
+ * - Terms of Service: the details block given to FatFrogHubClient (shown on the Areas settings tab when
  *   Lily Pad isn't installed) is copied word for word from the @fatfrog-page / -key / -tos- header lines.
  * - Fat Frog Filters. Works alone, or with Lily Pad installed (settings then open inside Lily Pad).
  */
@@ -50,7 +50,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.12.1'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.12.2'; // keep in step with @version and the version given to FatFrogHubClient below
     const KEY = 'fatfrog:filters:v1';
     const TRACKS = ['Uptown', 'Withdrawal', 'Underdog', 'Parkland', 'Docks', 'Commerce', 'Two Islands', 'Industrial',
         'Vector', 'Mudpit', 'Hammerhead', 'Sewage', 'Meltdown', 'Speedway', 'Stone Park', 'Convict'];
@@ -1414,13 +1414,13 @@
     const hub = FatFrogHubClient({
         id: 'fat-frog-filters',
         name: 'Fat Frog Filters',
-        version: '0.12.1',
+        version: '0.12.2',
         access: '',                     // no API key needed (Lily Pad shows its own "No key needed" tag)
         iconPath: 'M28 58H92L68 81V98L52 90V81Z',   // funnel (our own drawing; not in FROG_SYMBOLS)
         visibility: 'public',
         pageUrl: 'https://www.torn.com/page.php?sid=racing',   // Lily Pad's "Go to" button when settings are opened elsewhere
         pageName: 'Raceway',
-        // Word for word the @fatfrog-page / @fatfrog-key / @fatfrog-tos- header lines. Shown on the Data tab
+        // Word for word the @fatfrog-page / @fatfrog-key / @fatfrog-tos- header lines. Shown on the Areas tab
         // only without Lily Pad (Lily Pad has its own Details tab, built from the header).
         details: {
             pages: [
@@ -1439,7 +1439,7 @@
             },
         },
         settings: {
-            tabs: [{ id: 'areas', label: 'Areas' }, { id: 'general', label: 'Racing' }, { id: 'hospital', label: 'Hospital' }, { id: 'bounties', label: 'Bounties' }, { id: 'auctions', label: 'Auctions' }, { id: 'data', label: 'Data' }],
+            tabs: [{ id: 'areas', label: 'Areas' }, { id: 'general', label: 'Racing' }, { id: 'hospital', label: 'Hospital' }, { id: 'bounties', label: 'Bounties' }, { id: 'auctions', label: 'Auctions' }],
             render(tab, el) { renderSettingsTab(tab, el); },
         },
     });
@@ -1450,10 +1450,12 @@
 
     function renderSettingsTab(tab, el) {
         const ui = hub.ui;
-        const redraw = () => { el.innerHTML = ''; renderSettingsTab(tab, el); };
         if (tab === 'areas') {
             el.append(ui.group('Areas'), ui.note('Choose where Fat Frog Filters works. Switching an area off removes its panel, badges, highlights and sorting there.'));
             AREAS.forEach(([k, label, hint]) => el.append(ui.toggle({ label, hint, value: areaOn(k), onChange: v => { settings.areas[k] = v; save(); } })));
+            // Pages, key and Terms of Service: Lily Pad shows these on its own Details tab, so only draw them here
+            // in this script's own pop-up (no Lily Pad).
+            if (!hub.installed()) hub.renderDetails(el);
         } else if (tab === 'general') {
             el.append(
                 ui.group('Rules'),
@@ -1493,20 +1495,6 @@
                 ui.toggle({ label: 'Never hide auctions you\'ve bid on', hint: 'Torn\'s green (you\'re the top bidder) and red (you\'ve been outbid) auctions stay visible whatever your Hide rules say. Highlight rules still apply.', value: ac.keepMine !== false, onChange: v => { ac.keepMine = v; save(); } }),
                 ui.toggle({ label: 'Page links at both ends', hint: 'Shows the page numbers above the list too. Tapping one taps Torn\'s own page number.', value: ac.pagination === true, onChange: v => { ac.pagination = v; save(); } }),
                 ui.note('Rules are edited in the Auction filters panel above the Auction House tabs. You can filter on item, type, rarity, bonus and bonus %, damage, accuracy, armour, current top bidder, seller, current bid and number of bids.'));
-        } else if (tab === 'data') {
-            const status = ui.note('');
-            el.append(
-                ui.group('Data'),
-                ui.note('Filters makes no network requests of its own.'),
-                ui.button({ label: 'All rules and settings', text: 'Reset everything', onClick: () => {
-                    if (!confirm('Reset all Fat Frog Filters rules and settings?')) return;
-                    settings = DEFAULTS(); save(); if (panel) { panel.remove(); panel = null; } schedule();
-                    status.textContent = 'Everything reset.';
-                } }),
-                status);
-            // Pages, key and Terms of Service: Lily Pad shows these on its own Details tab, so only draw them here
-            // in this script's own pop-up (no Lily Pad).
-            if (!hub.installed()) hub.renderDetails(el);
         }
     }
 
@@ -1595,7 +1583,6 @@
     .rr-hint { color: #9a9a9a; font-size: 11px; margin: 3px 0; }
     .rr-err { color: #ff8a8d; min-height: 14px; }
     .rr-btns { display: flex; flex-wrap: wrap; }
-    .rr-ver { color: #777; font-size: 10px; margin-top: 10px; text-align: right; }
     `;
     // Inside Fat Frog Hub, the hub resets margins and padding on everything in its window. Repeat our own
     // component styles scoped to the hub window (#ffh-modal) so our controls keep their spacing.
