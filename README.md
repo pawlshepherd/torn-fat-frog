@@ -30,7 +30,7 @@ Your settings are kept in your browser's storage for torn.com, so uninstalling a
 
 ## Rules and privacy
 Every script follows Torn's scripting rules: one press does one thing, and only calls to api.torn.com ever happen automatically.
-Lily Pad downloads `versions.json` from this repository once a day to check for updates, and a script's description and screenshots when you open its Details page. Nothing about you or your key is sent, and the update check can be turned off.
+Lily Pad downloads `versions.json` from this repository every 6 hours to check for updates, and a script's description and screenshots when you open its Details page. Nothing about you or your key is sent, and the update check can be turned off.
 Each script's Terms of Service are shown in its settings and on its Details page in Lily Pad.
 
 ## For developers

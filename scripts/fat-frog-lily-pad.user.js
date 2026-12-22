@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.13.7
+// @version      0.13.8
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Tidier script list: no more extra description line under each script's name (the Details tab has it). A script's settings page shows its update as the same blue strip, with what's new.
+// @fatfrog-notes Checks for updates every 6 hours instead of daily. After you press Update, the script shows as "Updating" with a button to its page, instead of still asking you to update.
 // ==/UserScript==
 
 /*
@@ -29,7 +29,7 @@
  *   "Save & test", and quietly re-checked at most every 12 hours so key-level warnings stay
  *   correct (automated api.torn.com calls are allowed). No Torn pages are fetched, nothing is
  *   clicked for you.
- * - Update check (can be turned off in the hub): once a day the hub downloads (with the script
+ * - Update check (can be turned off in the hub): every 6 hours the hub downloads (with the script
  *   app's own download tool, GM_xmlhttpRequest, as Torn's page rules block a plain fetch) a public list of
  *   the latest Fat Frog script versions from GitHub (raw.githubusercontent.com). This is a plain
  *   download: nothing about you, your key or your game is sent. FLAG FOR STAFF REVIEW: external
@@ -60,7 +60,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.13.7';
+  const VERSION = '0.13.8';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -76,7 +76,8 @@
   const PENDING = 'fatfrog:hub:pending'; // { id: time } scripts whose Install button was pressed, until they first run
   const HUB_ID = 'fat-frog-hub';
   const MANIFEST_URL = 'https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/versions.json';
-  const UPDATE_MS = 24 * 60 * 60 * 1000;
+  const UPDATE_MS = 6 * 60 * 60 * 1000;
+  const UPDATING = 'fatfrog:hub:updating'; // { id: { v: version, t: time } } Update pressed, new version not seen running yet
   const REPO_RAW = 'https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/';
   const GITHUB_PRIVACY = 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
   const NEW_KEY_URL = 'https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=Fat%20Frog%20Lily%20Pad';
@@ -139,6 +140,18 @@
   }
   let pending = readJSON(PENDING, {});
   Object.keys(pending).forEach((id) => { if (!(Date.now() - pending[id] < 7 * 864e5)) delete pending[id]; });
+  // Updating: a script's Update button was pressed, but a script only reports its version when it runs, so
+  // until it runs on one of its pages it would still look out of date. Remembered here and shown as
+  // "Updating" with a Go to button, until the script reports that version (or 7 days pass, or Not now).
+  let updating = readJSON(UPDATING, {});
+  Object.keys(updating).forEach((id) => { const u = updating[id]; if (!u || !(Date.now() - u.t < 7 * 864e5)) delete updating[id]; });
+  const updatingTo = (s) => { const u = updating[s.id]; return u && cmpVer(u.v, s.version) > 0 ? u.v : ''; };
+  function markUpdating(id) {
+    const s = seen[id]; const u = s && updateFor(id, s.version);
+    if (!u) return;
+    updating[id] = { v: u.version, t: Date.now() }; writeJSON(UPDATING, updating); updateAlert();
+  }
+  function unmarkUpdating(id) { delete updating[id]; writeJSON(UPDATING, updating); updateAlert(); }
   const markPending = (id) => { if (id && !seen[id]) { pending[id] = Date.now(); writeJSON(PENDING, pending); } };
   const live = new Map();
 
@@ -357,7 +370,7 @@
   }
   function updatesCount() {
     let n = updateFor(HUB_ID, VERSION) ? 1 : 0;
-    Object.values(seen).forEach((s) => { if (updateFor(s.id, s.version)) n++; });
+    Object.values(seen).forEach((s) => { if (updateFor(s.id, s.version) && !updatingTo(s)) n++; });
     return n;
   }
 
@@ -409,6 +422,7 @@
     live.set(id, entry);
     seen[id] = Object.assign({}, entry, { lastSeen: Date.now() });
     if (pending[id]) { delete pending[id]; writeJSON(PENDING, pending); }
+    if (updating[id] && cmpVer(entry.version, updating[id].v) >= 0) { delete updating[id]; writeJSON(UPDATING, updating); }
     writeJSON(SEEN, seen);
     updateAlert();
     if (isOpen() && !page) renderModal();
@@ -483,6 +497,7 @@
     if (e.key === STORE) { state = Object.assign({}, DEFAULTS, readJSON(STORE, {})); applyAccent(); ensureLauncher(); updateAlert(); if (isOpen() && !page) renderModal(); }
     if (e.key === LATEST) { latest = readJSON(LATEST, latest); markLauncher(); if (isOpen() && !page) renderModal(); }
     if (e.key === KNOWN) { known = readJSON(KNOWN, null); markLauncher(); if (isOpen() && !page) renderModal(); }
+    if (e.key === UPDATING) { updating = readJSON(UPDATING, {}); updateAlert(); if (isOpen() && !page) renderModal(); }
     if (e.key === PENDING) { pending = readJSON(PENDING, {}); if (isOpen() && !page) renderModal(); }
     if (e.key === SEEN) { seen = readJSON(SEEN, {}); updateAlert(); if (isOpen() && !page) renderModal(); }
   });
@@ -627,6 +642,9 @@
       #${NS}-modal .${NS}-btn.primary.blue{background:#1c7ed6;border-color:#1c7ed6;color:#fff;flex:none}
       #${NS}-modal .${NS}-supd{flex:1 0 100%;display:flex;align-items:center;gap:10px;margin:2px -10px -10px;padding:8px 10px;background:#1c3550;border-top:1px solid #2b5480;border-radius:0 0 5px 5px}
       #${NS}-modal .${NS}-supd.foot{margin:0;border:1px solid #2b5480;border-radius:6px}
+      #${NS}-modal .${NS}-supd.wait{background:#2e2717;border-top-color:#5c4a1c}
+      #${NS}-modal .${NS}-supd.foot.wait{border-color:#5c4a1c}
+      #${NS}-modal .${NS}-supd.wait .txt{color:#ffe8b3}
       #${NS}-modal .${NS}-supd .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
       #${NS}-modal .${NS}-supd .txt b{font-size:12px;color:#fff}
       #${NS}-modal .${NS}-about{display:flex;flex-direction:column;gap:8px}
@@ -917,7 +935,14 @@
     const ov = document.createElement('div');
     ov.id = NS + '-overlay';
     ov.innerHTML = `<div id="${NS}-modal" role="dialog" aria-label="Lily Pad"></div>`;
-    ov.addEventListener('click', (e) => { if (e.target === ov) closeModal(); });
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov) { closeModal(); return; }
+      const t = e.target.closest ? e.target.closest('[data-upd],[data-upd-later]') : null;
+      if (!t) return;
+      const redraw = () => { if (page) renderPage(); else renderModal(); };
+      if (t.dataset.upd) setTimeout(() => { markUpdating(t.dataset.upd); redraw(); }, 0); // the link still opens the install page
+      else { unmarkUpdating(t.dataset.updLater); redraw(); }
+    });
     document.body.appendChild(ov);
     document.addEventListener('keydown', onKey);
     renderModal();
@@ -979,18 +1004,28 @@
   }
   // A script with a newer version: a blue strip across the bottom of its row in Your scripts, like Lily Pad's
   // own update bar, with what's new (the new version's @fatfrog-notes) and an Update button.
+  // After Update is pressed: a yellow "Updating" strip with a button to a page where the script runs (where
+  // it reports its new version), and Not now to bring the blue strip back.
   function scriptUpdateStrip(s, where) {
     const u = updateFor(s.id, s.version);
     if (!u) return '';
-    return `<div class="${NS}-supd${where ? ' ' + where : ''}"><div class="txt"><b>v${esc(u.version)} is ready</b>${u.notes ? `<div>${esc(u.notes)}</div>` : ''}</div>
-      ${u.install ? `<a class="${NS}-btn sm primary blue" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
+    const cls = `${NS}-supd${where ? ' ' + where : ''}`;
+    const to = updatingTo(s);
+    if (to) {
+      const go = s.pageUrl && !live.has(s.id) ? `<a class="${NS}-btn sm primary" href="${esc(s.pageUrl)}">Go to ${esc(s.pageName || 'its page')}</a>` : '';
+      const how = live.has(s.id) ? 'Reload this page to finish.' : s.pageUrl ? `Visit ${esc(s.pageName || 'its page')} to finish.` : 'Reload Torn to finish.';
+      return `<div class="${cls} wait"><div class="txt"><b>Updating to v${esc(to)}</b><div>${how} Lily Pad sees the new version once it runs.</div></div>
+        <span class="${NS}-row">${go}<button class="${NS}-btn sm" data-upd-later="${esc(s.id)}">Not now</button></span></div>`;
+    }
+    return `<div class="${cls}"><div class="txt"><b>v${esc(u.version)} is ready</b>${u.notes ? `<div>${esc(u.notes)}</div>` : ''}</div>
+      ${u.install ? `<a class="${NS}-btn sm primary blue" data-upd="${esc(s.id)}" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
   }
   function updateStatusText() {
     if (!latest.checked) return state.checkUpdates ? 'Not checked yet.' : 'Update checks are off.';
     const when = new Date(latest.checked).toLocaleString();
     if (latest.error) {
       const why = /failed to fetch|networkerror|load failed/i.test(latest.error) ? "blocked by Torn's page rules" : esc(latest.error);
-      return `Last check ${esc(when)}: ${why}. Lily Pad will try again tomorrow.`;
+      return `Last check ${esc(when)}: ${why}. Lily Pad will try again in 6 hours.`;
     }
     const n = updatesCount();
     return `Last checked ${esc(when)}${latest.via ? ' (via ' + esc(latest.via) + ')' : ''}. ` + (n ? `${n} update${n > 1 ? 's' : ''} available.` : 'Everything is up to date.');
@@ -1160,7 +1195,7 @@
         <div class="${NS}-muted">Preview: ${esc(format.money(1234567))} · ${esc(format.dateTime(Date.now() / 1000))}</div>
         <div class="${NS}-row set"><label for="${NS}-pos">Position in menu</label>
           <div class="ctl"><select class="${NS}-sel" id="${NS}-pos" data-set="menuPosition">${opt('first', state.menuPosition, 'First')}${opt('last', state.menuPosition, 'Last')}</select></div></div>
-        <div class="${NS}-row set"><label for="${NS}-upd">Check for updates daily</label>
+        <div class="${NS}-row set"><label for="${NS}-upd">Check for updates automatically</label>
           <div class="ctl"><button class="${NS}-btn sm" data-act="checknow">Check now</button><input type="checkbox" id="${NS}-upd" data-set="checkUpdates"${state.checkUpdates ? ' checked' : ''}></div></div>
         <div class="${NS}-row set"><label for="${NS}-newdot">Show an alert dot in the menu when a new script is released</label>
           <div class="ctl"><input type="checkbox" id="${NS}-newdot" data-set="newScriptDot"${state.newScriptDot !== false ? ' checked' : ''}></div></div>
@@ -1176,7 +1211,7 @@
           <div class="k">Key Storage &amp; Sharing</div><div class="v">Stored locally / Shared with your installed Fat Frog scripts only</div>
           <div class="k">Key Access Level</div><div class="v">Public for Lily Pad itself. Your scripts list their own needs above.</div>
         </div>
-        <div class="${NS}-muted">Update check: once a day Lily Pad downloads a public list of the latest Fat Frog versions from GitHub, and a script's description and screenshots when you open its Details page. Nothing about you or your key is sent. <a href="${GITHUB_PRIVACY}" target="_blank" rel="noopener">GitHub privacy statement</a>. You can turn this off in Universal settings.</div>
+        <div class="${NS}-muted">Update check: every 6 hours Lily Pad downloads a public list of the latest Fat Frog versions from GitHub, and a script's description and screenshots when you open its Details page. Nothing about you or your key is sent. <a href="${GITHUB_PRIVACY}" target="_blank" rel="noopener">GitHub privacy statement</a>. You can turn this off in Universal settings.</div>
       </details>`;
     wireModal(m);
     renderScripts();
@@ -1352,7 +1387,7 @@
       </div>`;
     }).join('');
     // Key problems first, then updates, then the rest, each group by name.
-    const rank = (s) => { const st = evaluate(s).status; return ['low', 'nokey', 'bad'].includes(st) ? 0 : updateFor(s.id, s.version) ? 1 : 2; };
+    const rank = (s) => { const st = evaluate(s).status; return ['low', 'nokey', 'bad'].includes(st) ? 0 : updateFor(s.id, s.version) && !updatingTo(s) ? 1 : 2; };
     const ids = Object.keys(seen).sort((a, b) => rank(seen[a]) - rank(seen[b]) || String(seen[a].name).localeCompare(String(seen[b].name)));
     const wire = () => {
       box.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openPage(b.dataset.open, '')));
