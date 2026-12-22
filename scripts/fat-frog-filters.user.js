@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Filters
 // @namespace    fatfrog.torn.fat-frog-filters
-// @version      0.12.3
+// @version      0.12.4
 // @description  Hide and highlight rows with your own rules: Raceway custom races (with sorting and car suggestions), the hospital list, bounties and the Auction House.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=racing*
@@ -17,7 +17,7 @@
 // @fatfrog-id   fat-frog-filters
 // @fatfrog-icon M28 58H92L68 81V98L52 90V81Z
 // @fatfrog-summary Hide and highlight races, hospital, bounty and auction rows with your own rules
-// @fatfrog-notes Racing now has two filter sets (Day and Night to start, rename them in settings) with a switch on the Racing filters bar, and a Copy button to copy one set's rules to the other. Settings tabs are now in A–Z order after Areas.
+// @fatfrog-notes Car suggestions now also work when you create your own race: after you press create, the cars named for the track you picked are highlighted and moved to the top.
 // @fatfrog-page            Raceway | https://www.torn.com/page.php?sid=racing
 // @fatfrog-page            Hospital | https://www.torn.com/hospitalview.php
 // @fatfrog-page            Bounties | https://www.torn.com/bounties.php
@@ -50,7 +50,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.12.3'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.12.4'; // keep in step with @version and the version given to FatFrogHubClient below
     const KEY = 'fatfrog:filters:v1';
     const TRACKS = ['Uptown', 'Withdrawal', 'Underdog', 'Parkland', 'Docks', 'Commerce', 'Two Islands', 'Industrial',
         'Vector', 'Mudpit', 'Hammerhead', 'Sewage', 'Meltdown', 'Speedway', 'Stone Park', 'Convict'];
@@ -1464,7 +1464,7 @@
     const hub = FatFrogHubClient({
         id: 'fat-frog-filters',
         name: 'Fat Frog Filters',
-        version: '0.12.3',
+        version: '0.12.4',
         access: '',                     // no API key needed (Lily Pad shows its own "No key needed" tag)
         iconPath: 'M28 58H92L68 81V98L52 90V81Z',   // funnel (our own drawing; not in FROG_SYMBOLS)
         visibility: 'public',
@@ -1706,7 +1706,23 @@
         raceTracksDirty = false;
     }
 
-    // Which track is this car page for? 1) the "Current race" box, 2) a remembered race ID.
+    // Torn's track numbers (the Create race form's track list): used to read which track a race you're
+    // creating is on.
+    const TRACK_IDS = { 6: 'Uptown', 7: 'Withdrawal', 8: 'Underdog', 9: 'Parkland', 10: 'Docks', 11: 'Commerce',
+        12: 'Two Islands', 15: 'Industrial', 16: 'Vector', 17: 'Mudpit', 18: 'Hammerhead', 19: 'Sewage', 20: 'Meltdown',
+        21: 'Speedway', 23: 'Stone Park', 24: 'Convict' };
+    // Creating a race: the car list Torn shows next carries the new race's settings in its own links
+    // ("Select this car to join" and the page numbers), including trackID. Read from the page only.
+    function createdRaceTrack() {
+        const links = document.querySelectorAll('.enlist-list a.btn-action-joinRace[racecreate-value], #racingAdditionalContainer a[href*="createRace=true"], #racingAdditionalContainer a[href*="step=create&"]');
+        for (const a of links) {
+            const m = ((a.getAttribute('racecreate-value') || '') + ' ' + (a.getAttribute('href') || '')).match(/[?&]trackID=(\d+)/);
+            if (m && TRACK_IDS[m[1]]) return TRACK_IDS[m[1]];
+        }
+        return null;
+    }
+
+    // Which track is this car page for? 1) the "Current race" box, 2) a race you're creating, 3) a remembered race ID.
     function carPageTrack() {
         for (const t of document.querySelectorAll('.enlist-wrap .title-black')) {
             if (!/current race/i.test(t.textContent)) continue;
@@ -1716,6 +1732,8 @@
             const hit = TRACKS.find(tr => tr.toLowerCase() === name.toLowerCase()) || TRACKS.find(tr => txtv.toLowerCase().includes(tr.toLowerCase()));
             if (hit) return { track: hit, source: 'current race' };
         }
+        const created = createdRaceTrack();
+        if (created) return { track: created, source: 'new race' };
         const ids = new Set();
         document.querySelectorAll('.enlist-list a.btn-action-joinRace[id-value]').forEach(a => ids.add(a.getAttribute('id-value')));
         const urlId = new URLSearchParams(location.search).get('raceID') || new URLSearchParams(location.search).get('id');

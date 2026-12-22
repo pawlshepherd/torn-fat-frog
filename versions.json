@@ -129,9 +129,9 @@
     },
     "fat-frog-filters": {
       "name": "Fat Frog Filters",
-      "version": "0.12.3",
+      "version": "0.12.4",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-filters.user.js",
-      "notes": "Racing now has two filter sets (Day and Night to start, rename them in settings) with a switch on the Racing filters bar, and a Copy button to copy one set's rules to the other. Settings tabs are now in A–Z order after Areas.",
+      "notes": "Car suggestions now also work when you create your own race: after you press create, the cars named for the track you picked are highlighted and moved to the top.",
       "description": "Hide and highlight races, hospital, bounty and auction rows with your own rules",
       "visibility": "public",
       "iconPath": "M28 58H92L68 81V98L52 90V81Z",
