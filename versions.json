@@ -13,9 +13,9 @@
     },
     "ah-search": {
       "name": "Fat Frog AH Search",
-      "version": "0.4.0",
+      "version": "0.4.2",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-ah-search.user.js",
-      "notes": "First release: search every live auction, View any result's page, Jump to time left, and optional page links at both ends. Uses your Lily Pad key.",
+      "notes": "Tidier settings: the Terms of Service and key facts now appear once, in a Details section that wraps neatly on phones (Lily Pad shows its own Details tab), and the repeated version line and key notes are gone.",
       "description": "Search all live auctions and jump to auctions by time left",
       "visibility": "public",
       "iconPath": "M38 72a16 16 0 1 0 32 0a16 16 0 1 0 -32 0ZM66 84L82 98",

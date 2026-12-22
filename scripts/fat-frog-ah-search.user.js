@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog AH Search
 // @namespace    fatfrog.torn.ah-search
-// @version      0.4.0
+// @version      0.4.2
 // @description  Search every live auction on the Auction House by item, seller, bonus, rarity, bid and stats, open any result's page, and jump to auctions by time left. Uses a Public API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/amarket.php*
@@ -13,7 +13,7 @@
 // @fatfrog-id   ah-search
 // @fatfrog-icon M38 72a16 16 0 1 0 32 0a16 16 0 1 0 -32 0ZM66 84L82 98
 // @fatfrog-summary Search all live auctions and jump to auctions by time left
-// @fatfrog-notes First release: search every live auction, View any result's page, Jump to time left, and optional page links at both ends. Uses your Lily Pad key.
+// @fatfrog-notes Tidier settings: the Terms of Service and key facts now appear once, in a Details section that wraps neatly on phones (Lily Pad shows its own Details tab), and the repeated version line and key notes are gone.
 // @fatfrog-page            Auction House | https://www.torn.com/amarket.php#itemtab=weapons
 // @fatfrog-key             public
 // @fatfrog-key-why         Loads the live auctions when you press Search, Reload or a Jump button
@@ -36,18 +36,15 @@
  *  • Never bids, submits or presses anything on Torn's page. "View" and
  *    the jump buttons are ones you tap yourself: each opens one Auction House page.
  *
- * ─── ToS (the same as the table in Settings and the @fatfrog-tos lines) ──────
- *  Data Storage           Only locally (your search filters and the auctions you loaded, on this device)
- *  Data Sharing           Nobody
- *  Purpose of Use         Competitive advantage (finding auctions to bid on)
- *  Key Storage & Sharing  Stored / Used only for automation (uses your Lily Pad key; without Lily Pad, your own key is kept on this device)
- *  Key Access Level       Public (market.auctionhouse)
+ * ─── ToS ─────────────────────────────────────────────────────────────────────
+ *  The five @fatfrog-tos-* lines in the header above. The `details` given to
+ *  FatFrogHubClient below repeats them word for word for the standalone view.
  */
 
 (function () {
     'use strict';
 
-    const VERSION = '0.4.0'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.4.2'; // keep in step with @version and the version given to FatFrogHubClient below
     const KEY_KEY = 'fatfrog:ah-search:own-key';
     const SEARCH_KEY = 'fatfrog:ah-search:search';   // last filters
     const FOUND_KEY = 'fatfrog:ah-search:found';     // { id, ts }: auction to outline after "View"
@@ -298,11 +295,31 @@
         return rows.filter(([, v]) => v);
       };
       // For scripts using the DOM-based `ui.*` style: draw a "Details" section into any element.
+      // The rows go in their own .ffs-details box, styled by a separate small sheet (not the kit,
+      // because the first kit loaded wins and older copies don't have these rules). The label takes
+      // 38% and the value fills the rest and wraps, so long ToS values stay inside a phone-width
+      // pop-up. The extra class makes these rules beat the kit whichever loads first.
+      const DETAILS_CSS_ID = 'fatfrog-details-css-v1';
+      const DETAILS_CSS = `
+    .ffs .ffs-details{display:flex;flex-direction:column;gap:6px}
+    .ffs .ffs-details .ffs-row{flex-wrap:nowrap;align-items:flex-start}
+    .ffs .ffs-details .ffs-row>.ffs-label{flex:0 0 38%;min-width:0}
+    .ffs .ffs-details .ffs-row>.ffs-ctl{flex:1 1 0;min-width:0;justify-content:flex-end}
+    .ffs .ffs-details .ffs-ctl>span{text-align:right;white-space:normal;overflow-wrap:anywhere;color:#ddd}
+    `;
       const renderDetails = (el) => {
         addKit();
+        if (!document.getElementById(DETAILS_CSS_ID)) {
+          const st = document.createElement('style');
+          st.id = DETAILS_CSS_ID;
+          st.textContent = DETAILS_CSS;
+          (document.head || document.documentElement).appendChild(st);
+        }
         el.classList.add('ffs');
-        el.append(ui.group('Details'));
-        detailsRows().forEach(([label, value]) => el.append(row(label, '', [h('span', '', value)])));
+        const box = h('div', 'ffs-details');
+        box.append(ui.group('Details'));
+        detailsRows().forEach(([label, value]) => box.append(row(label, '', [h('span', '', value)])));
+        el.append(box);
       };
       // For scripts that build their settings as an HTML string (e.g. Folders): the same content,
       // as a ready-made fragment. cls lets the host script reuse one of its own CSS classes for spacing.
@@ -619,28 +636,32 @@
     const hub = FatFrogHubClient({
         id: 'ah-search',
         name: 'Fat Frog AH Search',
-        version: '0.4.0',
+        version: '0.4.2',
         access: 'public',
         selections: { market: ['auctionhouse'] },
-        reason: 'Loads the live auctions you search',
+        reason: 'Loads the live auctions when you press Search, Reload or a Jump button', // = @fatfrog-key-why
         hasOwnKey: false,             // with Lily Pad, only its shared key is used
         iconPath: 'M38 72a16 16 0 1 0 32 0a16 16 0 1 0 -32 0ZM66 84L82 98', // magnifying glass
         visibility: 'public',
         pageUrl: 'https://www.torn.com/amarket.php#itemtab=weapons', // Lily Pad's "Go to" button
         pageName: 'Auction House',
+        // The same facts as the @fatfrog-page / -key / -tos header lines, word for word. Shown by
+        // hub.renderDetails() only when Lily Pad isn't installed (Lily Pad has its own Details tab).
+        details: {
+            pages: [{ name: 'Auction House', url: 'https://www.torn.com/amarket.php#itemtab=weapons' }],
+            key: { level: 'public', optional: false, why: 'Loads the live auctions when you press Search, Reload or a Jump button', selections: ['market.auctionhouse'] },
+            tos: {
+                storage: 'Only locally (your search filters and the auctions you loaded, on this device)',
+                sharing: 'Nobody',
+                purpose: 'Competitive advantage (finding auctions to bid on)',
+                key: 'Stored / Used only for automation (uses your Lily Pad key; without Lily Pad, your own key is kept on this device)',
+                level: 'Public (market.auctionhouse)',
+            },
+        },
         settings: { tabs: [{ id: 'key', label: 'Settings' }], render: renderSettings },
     });
     // With Lily Pad: its shared key only (or Torn PDA's). Without it: this script's own key (or PDA's).
     const getApiKey = () => hub.key(hub.installed() ? '' : ownKey());
-
-    // Terms of Service: keep in step with the @fatfrog-tos lines in the header (Lily Pad's Details page)
-    const TOS = [
-        ['Data Storage', 'Only locally (your search filters and the auctions you loaded, on this device)'],
-        ['Data Sharing', 'Nobody'],
-        ['Purpose of Use', 'Competitive advantage (finding auctions to bid on)'],
-        ['Key Storage & Sharing', 'Stored / Used only for automation (uses your Lily Pad key; without Lily Pad, your own key is kept on this device)'],
-        ['Key Access Level', 'Public (market.auctionhouse)'],
-    ];
 
     function renderSettings(tab, box) {
         const ui = hub.ui;
@@ -649,36 +670,27 @@
             box.append(ui.group('Auction House'),
                 ui.toggle({ label: 'Page links at both ends', hint: 'A copy of Torn\'s page numbers at the other end of the list. If another script (e.g. Fat Frog Filters) also adds one, turn it off in one of them.',
                     value: options.pagination, onChange: v => { setOption('pagination', v); syncPagination(true); } }));
-            if (hub.installed()) {
-                box.append(ui.group('API key'),
-                    ui.note(getApiKey() ? 'Uses your Lily Pad key.' : 'Uses your Lily Pad key, and none is set yet. Tap ‹ above to go back to Lily Pad and add a Public key.'));
-            } else {
-                const own = ownKey();
-                box.append(
-                    ui.group('API key'),
-                    ui.note(own ? 'Using this script\'s own key.' : 'No key is set. Add a Public key below, or install Lily Pad to share one key between your Fat Frog scripts.'),
-                    ui.text({ label: 'API key', value: own, placeholder: '16-character Public key', password: true, onChange: v => {
-                        v = v.trim();
-                        if (v && !/^[A-Za-z0-9]{16}$/.test(v)) return draw('Not saved: an API key is 16 letters and numbers.');
-                        store.set(KEY_KEY, v);
-                        draw(v ? 'Saved.' : 'Removed.');
-                        idleStatus();
-                    } }));
-            }
+            // With Lily Pad, its own page shows the key status and a Details tab, so nothing more here.
+            if (hub.installed()) return;
+            const own = ownKey();
+            box.append(ui.group('API key'));
+            if (!own) box.append(ui.note('No key is set. Add a Public key below, or install Lily Pad to share one key between your Fat Frog scripts.'));
+            box.append(ui.text({ label: 'API key', value: own, placeholder: '16-character Public key', password: true, onChange: v => {
+                v = v.trim();
+                if (v && !/^[A-Za-z0-9]{16}$/.test(v)) return draw('Not saved: an API key is 16 letters and numbers.');
+                store.set(KEY_KEY, v);
+                draw(v ? 'Saved.' : 'Removed.');
+                idleStatus();
+            } }));
             if (message) box.append(ui.note(message));
-            const t = el('table', 'ffah-tos');
-            TOS.forEach(([k, v]) => {
-                const tr = t.insertRow();
-                tr.insertCell().textContent = k;
-                tr.insertCell().textContent = v;
-            });
+            hub.renderDetails(box);
             const tos = el('a', null, 'Torn API terms');
             tos.href = 'https://www.torn.com/api.html';
             tos.target = '_blank';
             tos.rel = 'noopener';
-            const n = ui.note('The key is only used for /v2/market/auctionhouse on api.torn.com, when you press Search, Reload or a jump button. ');
+            const n = ui.note('');
             n.append(tos);
-            box.append(ui.group('Terms of service'), t, n, ui.note('Fat Frog AH Search v' + VERSION));
+            box.append(n);
         };
         draw('');
     }
@@ -1312,8 +1324,6 @@
         .ffah-btn:disabled { opacity: .5; cursor: default; }
         .ffah-primary { background: #4CC261; border-color: #4CC261; color: #10241A; font-weight: bold; }
         .ffah-primary:hover { background: #3BAA4F; }
-        .ffah-tos { width: 100%; border-collapse: collapse; margin: 6px 0; }
-        .ffah-tos td, #ffh-modal .ffah-tos td { border: 1px solid #444; padding: 3px 6px; font-size: 11px; color: #ddd; background: none; }
         .ffah-r { margin: 6px 0; padding: 6px 8px; border: 1px solid #444; border-left: 4px solid #666; border-radius: 4px; background: #222; }
         .ffah-r-yellow { border-left-color: #c8b400; } .ffah-r-orange { border-left-color: #e07b00; } .ffah-r-red { border-left-color: #d0202e; }
         .ffah-l1 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
@@ -1324,6 +1334,7 @@
         .ffah-bid { color: #fff; font-weight: 700; }
         .ffah .ffah-l2 a { color: inherit; text-decoration: underline; }
         .ffah .ffah-l2 a.ffah-view { margin-left: auto; padding: 1px 10px; border: 1px solid #4CC261; border-radius: 4px; color: #4CC261; font-weight: 700; text-decoration: none; }
+        .ffs a[href*="api.html"] { color: #4CC261; }
         li.ffah-found { outline: 3px solid #4CC261 !important; outline-offset: -3px; }
     `;
     document.head.appendChild(style);

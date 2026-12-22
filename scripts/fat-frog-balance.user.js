@@ -269,11 +269,31 @@
       return rows.filter(([, v]) => v);
     };
     // For scripts using the DOM-based `ui.*` style: draw a "Details" section into any element.
+    // The rows go in their own .ffs-details box, styled by a separate small sheet (not the kit,
+    // because the first kit loaded wins and older copies don't have these rules). The label takes
+    // 38% and the value fills the rest and wraps, so long ToS values stay inside a phone-width
+    // pop-up. The extra class makes these rules beat the kit whichever loads first.
+    const DETAILS_CSS_ID = 'fatfrog-details-css-v1';
+    const DETAILS_CSS = `
+  .ffs .ffs-details{display:flex;flex-direction:column;gap:6px}
+  .ffs .ffs-details .ffs-row{flex-wrap:nowrap;align-items:flex-start}
+  .ffs .ffs-details .ffs-row>.ffs-label{flex:0 0 38%;min-width:0}
+  .ffs .ffs-details .ffs-row>.ffs-ctl{flex:1 1 0;min-width:0;justify-content:flex-end}
+  .ffs .ffs-details .ffs-ctl>span{text-align:right;white-space:normal;overflow-wrap:anywhere;color:#ddd}
+  `;
     const renderDetails = (el) => {
       addKit();
+      if (!document.getElementById(DETAILS_CSS_ID)) {
+        const st = document.createElement('style');
+        st.id = DETAILS_CSS_ID;
+        st.textContent = DETAILS_CSS;
+        (document.head || document.documentElement).appendChild(st);
+      }
       el.classList.add('ffs');
-      el.append(ui.group('Details'));
-      detailsRows().forEach(([label, value]) => el.append(row(label, '', [h('span', '', value)])));
+      const box = h('div', 'ffs-details');
+      box.append(ui.group('Details'));
+      detailsRows().forEach(([label, value]) => box.append(row(label, '', [h('span', '', value)])));
+      el.append(box);
     };
     // For scripts that build their settings as an HTML string (e.g. Folders): the same content,
     // as a ready-made fragment. cls lets the host script reuse one of its own CSS classes for spacing.
