@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Media
 // @namespace    fatfrog.torn.media
-// @version      0.9.1
+// @version      0.9.2
 // @description  Shows pictures, GIFs and YouTube links in Torn chat as previews you can open full screen, loads blocked pictures (like imgur in the UK) through DuckDuckGo's image proxy, and uploads pictures to your own ImgBB account. No Torn API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -15,7 +15,7 @@
 // @fatfrog-id   media
 // @fatfrog-icon M36 58H84a6 6 0 0 1 6 6V92a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V64a6 6 0 0 1 6-6ZM38 91L52 77L62 87L69 80L82 91M77 68h0
 // @fatfrog-summary Pictures, GIFs and YouTube in chat, full-screen viewer, imgur fix, ImgBB uploads
-// @fatfrog-notes First release (replaces Fat Frog imgur)
+// @fatfrog-notes Settings no longer repeat what Lily Pad shows: without Lily Pad, the About tab now ends with the same Details (where it works, key, ToS, sites) as Lily Pad's Details tab
 // @fatfrog-page Everywhere
 // @fatfrog-key  none
 // @fatfrog-site proxy.duckduckgo.com | Loads chat previews and imgur pictures so they show where their site is blocked (can be turned off) | https://duckduckgo.com/privacy
@@ -55,7 +55,7 @@
  *     delete-after time from settings. Nothing about your Torn account is sent.
  * - No Torn API key is used. No websockets.
  *
- * Terms of Service (same rows as the @fatfrog-tos- header lines and the table in settings)
+ * Terms of Service (same rows as the @fatfrog-tos- header lines and the details block given to FatFrogHubClient)
  * | Data Storage          | Only locally (settings and your ImgBB key, on this device)
  * | Data Sharing          | Nobody (uploads go to your own ImgBB account; anyone with a picture's link can see it)
  * | Purpose of Use        | Public community tools (pictures and videos in chat, picture uploads)
@@ -767,8 +767,7 @@
 .ffmd-m-link{background:none;border:0;padding:0;color:#4CC261;text-decoration:underline;cursor:pointer;font:inherit;text-align:left}
 .ffmd-m-status{min-height:18px;font-size:12px;color:#aaa}
 .ffmd-m-status.bad{color:#e57373}
-.ffmd-tos{width:100%;border-collapse:collapse;margin:6px 0}
-.ffmd-tos td,#ffh-modal .ffmd-tos td{border:1px solid #444;padding:3px 6px;font-size:11px;color:#ddd;background:none;vertical-align:top}
+.ffs .ffmd-links a{color:#4CC261}
 `;
   const addCss = () => {
     if (document.getElementById('ffmd-css')) return;
@@ -1640,34 +1639,36 @@
   // Site-wide: listed in Lily Pad's main list, never adds a frog button to any page. Without
   // Lily Pad, its settings open from Torn's chat settings panel (always), and from the frog in the
   // upload pop-up and the full-screen viewer.
-  // Must say exactly what the @fatfrog-tos- header lines say (Lily Pad's Details page shows those).
-  const TOS = [
-    ['Data Storage', 'Only locally (settings and your ImgBB key, on this device)'],
-    ['Data Sharing', "Nobody (uploads go to your own ImgBB account; anyone with a picture's link can see it)"],
-    ['Purpose of Use', 'Public community tools (pictures and videos in chat, picture uploads)'],
-    ['Key Storage & Sharing', 'Not stored / Not shared (no Torn API key; your ImgBB key stays on this device and is sent only to ImgBB)'],
-    ['Key Access Level', 'None (no Torn API key used)'],
-  ];
-  const tosTable = () => {
-    const t = h('table', 'ffmd-tos');
-    TOS.forEach(([a, b]) => {
-      const r = h('tr');
-      r.append(h('td', '', a), h('td', '', b));
-      t.append(r);
-    });
-    return t;
-  };
-  const linksNote = (...parts) => { const d = h('div', 'ffs-note'); parts.forEach((p) => d.append(typeof p === 'string' ? document.createTextNode(p) : p)); return d; };
+  const linksNote = (...parts) => { const d = h('div', 'ffs-note ffmd-links'); parts.forEach((p) => d.append(typeof p === 'string' ? document.createTextNode(p) : p)); return d; };
 
   const hub = FatFrogHubClient({
     id: 'media',
     name: NAME,
-    version: '0.9.1',
+    version: '0.9.2',
     access: '',
     hasOwnKey: false,
     iconPath: MEDIA_ICON,
     visibility: 'public',
     siteWide: true,
+    // Word for word the @fatfrog-page / -key / -site / -tos- header lines (Lily Pad's Details tab
+    // reads those). Shown in this script's own settings only when Lily Pad isn't installed.
+    details: {
+      pages: [{ name: 'Everywhere' }],
+      key: { level: 'none', optional: false },
+      tos: {
+        storage: 'Only locally (settings and your ImgBB key, on this device)',
+        sharing: "Nobody (uploads go to your own ImgBB account; anyone with a picture's link can see it)",
+        purpose: 'Public community tools (pictures and videos in chat, picture uploads)',
+        key: 'Not stored / Not shared (no Torn API key; your ImgBB key stays on this device and is sent only to ImgBB)',
+        level: 'None (no Torn API key used)'
+      },
+      sites: [
+        { host: 'proxy.duckduckgo.com', why: 'Loads chat previews and imgur pictures so they show where their site is blocked (can be turned off)', tos: 'https://duckduckgo.com/privacy' },
+        { host: 'i.ytimg.com', why: "YouTube thumbnails on chat previews (through the proxy unless that's turned off)", tos: 'https://www.youtube.com/t/terms' },
+        { host: 'www.youtube.com', why: 'Plays a YouTube link in the viewer, only when you tap its preview', tos: 'https://www.youtube.com/t/terms' },
+        { host: 'api.imgbb.com', why: 'Only when you press Upload: sends your pictures to your own ImgBB account', tos: 'https://imgbb.com/tos' }
+      ]
+    },
     settings: {
       tabs: [{ id: 'chat', label: 'Chat' }, { id: 'upload', label: 'Upload' }, { id: 'about', label: 'About' }],
       render(tab, el) {
@@ -1679,7 +1680,7 @@
             ui.toggle({ label: 'Show pictures and videos', hint: 'For links to picture, GIF and video files', value: s.inline, onChange: (v) => save({ inline: v }) }),
             ui.toggle({ label: 'Load pictures through DuckDuckGo', hint: 'Gets round regional blocks, e.g. imgur in the UK. Off: pictures load straight from their own site', value: s.proxy, onChange: (v) => save({ proxy: v }) }),
             ui.toggle({ label: 'Load previews straight away', hint: 'Off: tap a tile to view it', value: s.autoload, onChange: (v) => save({ autoload: v }) }),
-            ui.toggle({ label: 'Video links', hint: 'Video files, YouTube, Vimeo and more', value: s.video, onChange: (v) => save({ video: v }) }),
+            ui.toggle({ label: 'Video links', hint: "YouTube plays in the viewer. Vimeo, Streamable, Twitch, Dailymotion and TikTok open on their own site (Torn's page doesn't allow their players)", value: s.video, onChange: (v) => save({ video: v }) }),
             ui.choice({ label: 'Preview size', options: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], value: s.size, onChange: (v) => save({ size: v }) }),
             ui.note('Tap a preview to see it full screen. Double-tap or pinch to zoom.')
           );
@@ -1692,23 +1693,22 @@
             ui.text({ label: 'ImgBB API key', hint: s.key ? 'Saved' : 'Needed for uploads', value: s.key, password: true, placeholder: 'Paste your key', onChange: (v) => save({ key: String(v || '').trim() }) }),
             help,
             ui.select({ label: 'Delete uploads after', hint: 'How long ImgBB keeps them', options: EXPIRY, value: s.expiry, onChange: (v) => save({ expiry: v }) }),
-            ui.group('Your data'),
-            tosTable(),
             linksNote('Uploads use ImgBB: ', link('terms', 'https://imgbb.com/tos'), ' and ', link('privacy', 'https://imgbb.com/privacy'), '.')
           );
         } else {
           el.append(
-            ui.group('What it does'),
-            ui.note('Links to pictures, GIFs and videos in chat get a preview underneath. Tap one to see it full screen.'),
-            ui.note('Pictures load through DuckDuckGo\'s image proxy, so they show even where their site is blocked (for example imgur in the UK). You can turn this off on the Chat tab if nothing is blocked where you are. Video files play from their own site; imgur clips fall back to their GIF when blocked.'),
-            ui.note('YouTube links play in the viewer using YouTube\'s own player. Vimeo, Streamable, Twitch, Dailymotion and TikTok links open on their own site, because Torn\'s page doesn\'t allow their players.'),
-            ui.note('imgur pictures anywhere on Torn load through the proxy too, and an imgur picture opened in its own tab is sent through it.'),
-            ui.note('With your own ImgBB key, the camera button by the chat box puts pictures online and drops their links into the chat box for you to send.'),
+            ui.group('Good to know'),
+            ui.note('Video files play from their own site; blocked imgur clips fall back to their GIF through the proxy.'),
+            ui.note('imgur pictures elsewhere on Torn load through the proxy too, and so does an imgur picture opened in its own tab.'),
             ui.note('On this page: ' + count + (count === 1 ? ' picture' : ' pictures') + ' loaded through the proxy.'),
             ui.group('Privacy'),
-            ui.note('No Torn API key. Nothing is sent to Torn. With the proxy on, DuckDuckGo sees your IP address and which pictures you load, but isn\'t told they came from Torn. With it off, each picture\'s own site sees that instead. Video sites see your IP address (and that you\'re on Torn) when you play one of their videos.'),
-            linksNote('DuckDuckGo: ', link('terms', 'https://duckduckgo.com/terms'), ' and ', link('privacy', 'https://duckduckgo.com/privacy'), '.')
+            ui.note('Nothing is sent to Torn. With the proxy on, DuckDuckGo sees your IP address and which pictures you load, but isn\'t told they came from Torn. With it off, each picture\'s own site sees that instead. Video sites see your IP address (and that you\'re on Torn) when you play one of their videos.')
           );
+          // Lily Pad shows these facts (and the sites' terms links) on its own Details tab.
+          if (!hub.installed()) {
+            hub.renderDetails(el);
+            el.append(linksNote('DuckDuckGo: ', link('terms', 'https://duckduckgo.com/terms'), ' and ', link('privacy', 'https://duckduckgo.com/privacy'), '.'));
+          }
         }
       }
     }
