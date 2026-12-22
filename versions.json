@@ -3,9 +3,9 @@
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.14.0",
+      "version": "0.14.1",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "Works with the private Fat Frog Private Scripts helper: family members see private scripts under More Fat Frog scripts, with update alerts, without Lily Pad contacting any new site.",
+      "notes": "Fixes a thin strip of a script's settings showing above its tabs while scrolling, on some phones.",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",

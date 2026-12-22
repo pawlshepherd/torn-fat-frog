@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.0
+// @version      0.14.1
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Works with the private Fat Frog Private Scripts helper: family members see private scripts under More Fat Frog scripts, with update alerts, without Lily Pad contacting any new site.
+// @fatfrog-notes Fixes a thin strip of a script's settings showing above its tabs while scrolling, on some phones.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.0';
+  const VERSION = '0.14.1';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -598,7 +598,7 @@
       #${NS}-modal{width:min(520px,94vw);max-height:86vh;overflow:auto;background:#222;color:#ddd;border:1px solid #444;border-top:3px solid var(--ffh-accent);border-radius:8px;font:13px/1.45 Arial,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.6);text-align:left}
       /* Shield the hub from Torn's page styles (headings, tables, inputs), then space it ourselves. */
       #${NS}-modal *{box-sizing:border-box;margin:0;padding:0;line-height:inherit;letter-spacing:normal;text-transform:none;font-family:inherit;float:none;min-height:0}
-      #${NS}-modal .${NS}-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#2c2c2c;border-bottom:1px solid #3a3a3a;position:sticky;top:0;z-index:1}
+      #${NS}-modal .${NS}-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#2c2c2c;border-bottom:1px solid #3a3a3a;position:sticky;top:0;z-index:2}
       #${NS}-modal .${NS}-head .t{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
       #${NS}-modal .${NS}-head .t svg{flex:none}
       #${NS}-modal .${NS}-head b{font-size:17px;color:#fff;line-height:1.2}
@@ -608,7 +608,7 @@
       #${NS}-modal .${NS}-pagefoot{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px;border-top:1px solid #333;background:#1f1f1f}
       #${NS}-modal .${NS}-pagefoot .tags{display:flex;gap:6px;flex-wrap:wrap}
       #${NS}-modal .${NS}-pagefoot .tags:empty{display:none}
-      #${NS}-modal .ffs-tabs{position:sticky;top:57px;z-index:1}
+      #${NS}-modal .ffs-tabs{position:sticky;top:56px;z-index:1}
       #${NS}-modal .${NS}-x{background:none;border:0;color:#aaa;font-size:24px;line-height:1;cursor:pointer;padding:4px 6px;flex:none}
       #${NS}-modal .${NS}-sec{display:flex;flex-direction:column;gap:10px;padding:14px;border-bottom:1px solid #333}
       #${NS}-modal .${NS}-sec:last-child{border-bottom:0}
@@ -1141,6 +1141,18 @@
     });
   }
 
+  // The tab row sticks just under the title bar while a settings page scrolls. The title bar's height
+  // depends on the phone (font size, screen scale), so it's measured rather than guessed: a guess that's
+  // too big leaves a thin gap where the settings show through. Rounded down, so the tabs tuck a fraction
+  // of a pixel under the title bar (which sits on top) instead of leaving a gap.
+  function fitTabs() {
+    const m = document.getElementById(NS + '-modal');
+    const head = m && m.querySelector('.' + NS + '-head');
+    const tabs = m && m.querySelector('.ffs-tabs');
+    if (head && tabs) tabs.style.top = Math.floor(head.getBoundingClientRect().height) + 'px';
+  }
+  window.addEventListener('resize', () => { if (page) fitTabs(); }, { passive: true });
+
   function renderPage() {
     const m = document.getElementById(NS + '-modal');
     if (!m || !page) return;
@@ -1179,6 +1191,7 @@
       }
       edges();
     }
+    fitTabs();
     wirePageFoot(m, s);
     m.scrollTop = 0;
     if (page.tab === DETAILS_TAB) {
