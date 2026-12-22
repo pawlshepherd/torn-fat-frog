@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Media
 // @namespace    fatfrog.torn.media
-// @version      0.9.2
+// @version      0.9.3
 // @description  Shows pictures, GIFs and YouTube links in Torn chat as previews you can open full screen, loads blocked pictures (like imgur in the UK) through DuckDuckGo's image proxy, and uploads pictures to your own ImgBB account. No Torn API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -15,7 +15,7 @@
 // @fatfrog-id   media
 // @fatfrog-icon M36 58H84a6 6 0 0 1 6 6V92a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V64a6 6 0 0 1 6-6ZM38 91L52 77L62 87L69 80L82 91M77 68h0
 // @fatfrog-summary Pictures, GIFs and YouTube in chat, full-screen viewer, imgur fix, ImgBB uploads
-// @fatfrog-notes Settings no longer repeat what Lily Pad shows: without Lily Pad, the About tab now ends with the same Details (where it works, key, ToS, sites) as Lily Pad's Details tab
+// @fatfrog-notes Upload pop-up: clearer wording on where to change how long ImgBB keeps your pictures
 // @fatfrog-page Everywhere
 // @fatfrog-key  none
 // @fatfrog-site proxy.duckduckgo.com | Loads chat previews and imgur pictures so they show where their site is blocked (can be turned off) | https://duckduckgo.com/privacy
@@ -1510,7 +1510,7 @@
     body.append(
       picker, grid, btnRow, status,
       h('p', 'ffmd-m-note', 'Upload sends your pictures to ImgBB and adds their links to the chat box. Nothing goes to chat until you send it yourself.'),
-      h('p', 'ffmd-m-note', 'Kept on ImgBB: ' + (S.expiry === '0' ? 'forever' : 'for ' + keep) + '. Change this in settings (the frog).')
+      h('p', 'ffmd-m-note', 'Kept on ImgBB: ' + (S.expiry === '0' ? 'forever' : 'for ' + keep) + '. Change this in Media settings, via the Fat Frog in the pop-up header.')
     );
     add(presets);
     refresh();
@@ -1644,7 +1644,7 @@
   const hub = FatFrogHubClient({
     id: 'media',
     name: NAME,
-    version: '0.9.2',
+    version: '0.9.3',
     access: '',
     hasOwnKey: false,
     iconPath: MEDIA_ICON,
