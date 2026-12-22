@@ -3,9 +3,9 @@
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.14.1",
+      "version": "0.14.2",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "Fixes a thin strip of a script's settings showing above its tabs while scrolling, on some phones.",
+      "notes": "Clearer buttons: \"Not now\" is now \"Update cancelled\", and \"Remove\" on an Installing script is now \"Install cancelled\".",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",

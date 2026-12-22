@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.1
+// @version      0.14.2
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Fixes a thin strip of a script's settings showing above its tabs while scrolling, on some phones.
+// @fatfrog-notes Clearer buttons: "Not now" is now "Update cancelled", and "Remove" on an Installing script is now "Install cancelled".
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.1';
+  const VERSION = '0.14.2';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -153,7 +153,7 @@
   const allScripts = () => Object.assign({}, priv, latest.scripts || {});
   // A script only tells Lily Pad it exists when it runs, on one of its own pages. So a script you've just
   // installed is remembered here, from its Install button, and shown as "Installing" until it first runs.
-  // Dropped after 7 days, or when you tap Remove.
+  // Dropped after 7 days, or when you tap Install cancelled.
   // New scripts: the public scripts Lily Pad has already shown you. The first check records everything
   // already released, so only scripts released after that count as new. Opening the More Fat Frog scripts
   // list marks everything in it as seen.
@@ -170,7 +170,7 @@
   Object.keys(pending).forEach((id) => { if (!(Date.now() - pending[id] < 7 * 864e5)) delete pending[id]; });
   // Updating: a script's Update button was pressed, but a script only reports its version when it runs, so
   // until it runs on one of its pages it would still look out of date. Remembered here and shown as
-  // "Updating" with a Go to button, until the script reports that version (or 7 days pass, or Not now).
+  // "Updating" with a Go to button, until the script reports that version (or 7 days pass, or Update cancelled).
   let updating = readJSON(UPDATING, {});
   Object.keys(updating).forEach((id) => { const u = updating[id]; if (!u || !(Date.now() - u.t < 7 * 864e5)) delete updating[id]; });
   const updatingTo = (s) => { const u = updating[s.id]; return u && cmpVer(u.v, s.version) > 0 ? u.v : ''; };
@@ -683,7 +683,9 @@
       #${NS}-modal .${NS}-supd.foot.wait{border-color:#5c4a1c}
       #${NS}-modal .${NS}-supd.wait .txt{color:#ffe8b3}
       #${NS}-modal .${NS}-more-link{background:none;border:0;padding:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit;white-space:nowrap}
-      #${NS}-modal .${NS}-supd .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
+      #${NS}-modal .${NS}-supd{flex-wrap:wrap}
+      #${NS}-modal .${NS}-supd>.${NS}-row{margin-left:auto}
+      #${NS}-modal .${NS}-supd .txt{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
       #${NS}-modal .${NS}-supd .txt b{font-size:12px;color:#fff}
       #${NS}-modal .${NS}-about{display:flex;flex-direction:column;gap:8px}
       #${NS}-modal .${NS}-about>.${NS}-h{margin-top:8px}
@@ -1054,7 +1056,7 @@
   // A script with a newer version: a blue strip across the bottom of its row in Your scripts, like Lily Pad's
   // own update bar, with what's new (the new version's @fatfrog-notes) and an Update button.
   // After Update is pressed: a yellow "Updating" strip with a button to a page where the script runs (where
-  // it reports its new version), and Not now to bring the blue strip back.
+  // it reports its new version), and Update cancelled to bring the blue strip back.
   function scriptUpdateStrip(s, where) {
     const u = updateFor(s.id, s.version);
     if (!u) return '';
@@ -1064,7 +1066,7 @@
       const go = s.pageUrl && !live.has(s.id) ? `<a class="${NS}-btn sm primary" href="${esc(s.pageUrl)}">Go to ${esc(s.pageName || 'its page')}</a>` : '';
       const how = live.has(s.id) ? 'Reload this page to finish.' : s.pageUrl ? `Visit ${esc(s.pageName || 'its page')} to finish.` : 'Reload Torn to finish.';
       return `<div class="${cls} wait"><div class="txt"><b>Updating to v${esc(to)}</b><div>${how} Lily Pad sees the new version once it runs.</div></div>
-        <span class="${NS}-row">${go}<button class="${NS}-btn sm" data-upd-later="${esc(s.id)}">Not now</button></span></div>`;
+        <span class="${NS}-row">${go}<button class="${NS}-btn sm" data-upd-later="${esc(s.id)}">Update cancelled</button></span></div>`;
     }
     return `<div class="${cls}"><div class="txt"><b>v${esc(u.version)} is ready</b>${notesHTML(u.notes, s.id)}</div>
       ${u.install ? `<a class="${NS}-btn sm primary blue" data-upd="${esc(s.id)}" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
@@ -1446,8 +1448,8 @@
         ${frogIcon(x, 34)}
         <div class="n"><div><b>${esc(x.name)}</b> <span class="${NS}-muted">v${esc(x.version)}</span></div>
           <div class="tags" style="margin-top:4px"><span class="${NS}-tag unk">Installing</span></div>
-          <div class="${NS}-muted">${pg ? `Visit ${esc(pg.name)} to finish: it appears here once it runs.` : 'Reload Torn to finish: it appears here once it runs.'} Didn't install it? Tap Remove.</div></div>
-        <span class="${NS}-row">${pg ? `<a class="${NS}-btn sm primary" href="${esc(pg.url)}">Go to ${esc(pg.name)}</a>` : ''}<button class="${NS}-btn sm" data-unpend="${esc(x.id)}">Remove</button></span>
+          <div class="${NS}-muted">${pg ? `Visit ${esc(pg.name)} to finish: it appears here once it runs.` : 'Reload Torn to finish: it appears here once it runs.'}</div></div>
+        <span class="${NS}-row">${pg ? `<a class="${NS}-btn sm primary" href="${esc(pg.url)}">Go to ${esc(pg.name)}</a>` : ''}<button class="${NS}-btn sm" data-unpend="${esc(x.id)}">Install cancelled</button></span>
       </div>`;
     }).join('');
     // Key problems first, then updates, then the rest, each group by name.
