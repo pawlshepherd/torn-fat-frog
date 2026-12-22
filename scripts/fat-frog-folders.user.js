@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Folders
 // @namespace    fatfrog.torn.fat-frog-folders
-// @version      0.9.1
+// @version      0.9.2
 // @author       pawl [1821105], with claude.ai
 // @description  Groups the mobile "Topbar (legacy)" menu buttons into labelled folders, adds custom Torn links, set up from a folder or button's own long-press menu (shown in Lily Pad if installed, or on the General settings page if not). Uses Torn's own buttons, so badges and alerts keep working. Connects to Lily Pad. No network requests.
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   folders
 // @fatfrog-icon folders
 // @fatfrog-summary Groups the mobile menu into folders
-// @fatfrog-notes A folder holding the Fat Frog menu button now shows a green dot when Lily Pad has new scripts to see, alongside its existing red/blue alert dot.
+// @fatfrog-notes The settings panel's Terms of Service line now only shows on its own (standalone) settings view - once Lily Pad shows its own Details tab, this one steps aside instead of repeating it.
 // @fatfrog-page            Everywhere
 // @fatfrog-key             none
 // @fatfrog-tos-storage     Only locally (your folders, links and layout choices, in this browser)
@@ -39,7 +39,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.9.1';
+  const VERSION = '0.9.2';
   const CFG_KEY = 'tmbg-config-v1';
   const KNOWN_KEY = 'tmbg-known-v1';
   const SCROLL_KEY = 'tmbg-scroll';
@@ -1400,7 +1400,10 @@
         <label><input type="radio" name="tmbg-align" data-act="align" value="right" ${cfg.align === 'right' ? 'checked' : ''}> Right</label></div>
     </div>`;
     h += '<div class="tmbg-s-help">This list is your menu bar, in order. Each folder shows its short <b>label</b> on the bar (about 9 letters fit); tap it to open the folder, headed by its full <b>name</b>. Coloured dots on a folder show alerts inside it. Buttons outside a folder stay on the bar. To add or remove buttons from Torn\'s menu itself, use <a class="t-blue h tmbg-s-nav" href="/preferences.php#tab=navigation-settings">Navigation settings</a>.</div>';
-    h += '<div class="tmbg-s-tos">No API key is used by this script, and nothing is sent anywhere: your folders, links and layout are kept only in this browser\'s storage.</div>';
+    // The Details facts (page/key/ToS) only need showing here when there's no Lily Pad Details tab
+    // to show them instead - i.e. the standalone preferences.php box and the shared pop-up, never
+    // the copy drawn inside Lily Pad itself.
+    if (!inHub) h += hub.detailsHtml('tmbg-s-tos');
     if (!live && !ids.length) h += '<div class="tmbg-s-note">Your menu buttons haven\'t been seen yet. Switch to Topbar (legacy) and load any page, then come back.</div>';
     if (!cfg.groups.length) h += '<div class="tmbg-s-note">Create a folder to start.</div>';
 
@@ -2260,12 +2263,26 @@
   const hub = FatFrogHubClient({
     id: 'folders',
     name: 'Fat Frog Folders',
-    version: '0.9.1',
+    version: '0.9.2',
     access: '',
     reason: "Doesn't use an API key; works only from the page you're viewing",
     hasOwnKey: false,
     icon: 'folders',
     visibility: 'public',
+    // Same facts as the @fatfrog-* header lines above, word for word - shown in the standalone
+    // settings view via hub.detailsHtml() (see renderSettingsInto), and read by Lily Pad's own
+    // Details tab from the header itself. If one changes, change both.
+    details: {
+      pages: [{ name: 'Everywhere' }],
+      key: { level: 'none' },
+      tos: {
+        storage: 'Only locally (your folders, links and layout choices, in this browser)',
+        sharing: 'Nobody',
+        purpose: 'Public community tools (organizing your own Torn menu)',
+        key: 'Not stored / Not shared (no API key used)',
+        level: 'None (no API key used)'
+      }
+    },
     // Folders runs on every page, so it isn't part of any one page's settings: it's listed in the
     // hub's main list only, never in a page's Fat Frog picker, and never draws the Fat Frog button.
     // Its own way in is the long-press shortcuts, which call hub.openSettings() and go straight to

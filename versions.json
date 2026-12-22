@@ -171,9 +171,9 @@
     },
     "folders": {
       "name": "Fat Frog Folders",
-      "version": "0.9.1",
+      "version": "0.9.2",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-folders.user.js",
-      "notes": "A folder holding the Fat Frog menu button now shows a green dot when Lily Pad has new scripts to see, alongside its existing red/blue alert dot.",
+      "notes": "The settings panel's Terms of Service line now only shows on its own (standalone) settings view - once Lily Pad shows its own Details tab, this one steps aside instead of repeating it.",
       "description": "Groups the mobile menu into folders",
       "visibility": "public",
       "icon": "folders",
