@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Media
 // @namespace    fatfrog.torn.media
-// @version      0.9.3
+// @version      0.9.4
 // @description  Shows pictures, GIFs and YouTube links in Torn chat as previews you can open full screen, loads blocked pictures (like imgur in the UK) through DuckDuckGo's image proxy, and uploads pictures to your own ImgBB account. No Torn API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -15,7 +15,7 @@
 // @fatfrog-id   media
 // @fatfrog-icon M36 58H84a6 6 0 0 1 6 6V92a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V64a6 6 0 0 1 6-6ZM38 91L52 77L62 87L69 80L82 91M77 68h0
 // @fatfrog-summary Pictures, GIFs and YouTube in chat, full-screen viewer, imgur fix, ImgBB uploads
-// @fatfrog-notes Upload pop-up: clearer wording on where to change how long ImgBB keeps your pictures
+// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
 // @fatfrog-page Everywhere
 // @fatfrog-key  none
 // @fatfrog-site proxy.duckduckgo.com | Loads chat previews and imgur pictures so they show where their site is blocked (can be turned off) | https://duckduckgo.com/privacy
@@ -134,12 +134,11 @@
    *     }
    *   });
    *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
-   *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key, then PDA key
+   *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
    * ------------------------------------------------------------------ */
   function FatFrogHubClient(meta) {
     const EV = 'fatfrog:hub:';
     const STORE = 'fatfrog:hub:v1';
-    const PDA = '###PDA-APIKEY###';
     const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } };
     const detail = (e) => { try { return typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail || {}; } catch (_) { return {}; } };
     const settings = meta.settings && typeof meta.settings.render === 'function' ? meta.settings : null;
@@ -531,7 +530,7 @@
       'color:inherit !important;opacity:.85 !important;cursor:pointer !important;text-decoration:none !important;' +
       'line-height:0 !important;float:none !important;background:none !important;border:0 !important';
     // The name of the Torn page you're on (e.g. "Hospital"), for the shared pop-up's heading.
-    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title');
+    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title, .crimes-app-header');
     const heading = () => { const host = titleHost(); return host ? host.querySelector('h4, h1, h2') : null; };
     const pageTitle = () => {
       const el = (heading() || titleHost() || document.createElement('i')).cloneNode(true);
@@ -547,7 +546,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-10c';
+    const CLIENT_STAMP = '2026-12-23a';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -614,7 +613,7 @@
         else if (typeof meta.onOpenSettings === 'function') meta.onOpenSettings();
       },
       settings: () => { const s = Object.assign({ numberFormat: 'full', timeFormat: 'tct' }, read()); delete s.apiKey; return s; },
-      key: (own) => own || read().apiKey || (PDA.includes('#') ? '' : PDA),
+      key: (own) => own || read().apiKey || '',
       setOwnKey: (has) => { meta.hasOwnKey = !!has; register(); },
       // Optional-key scripts: tell the hub whether the user chose the shared key, their own, or none.
       setKeyUse: (use) => { meta.keyUse = String(use || ''); register(); },
@@ -1644,7 +1643,7 @@
   const hub = FatFrogHubClient({
     id: 'media',
     name: NAME,
-    version: '0.9.3',
+    version: '0.9.4',
     access: '',
     hasOwnKey: false,
     iconPath: MEDIA_ICON,

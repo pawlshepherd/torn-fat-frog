@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Folders
 // @namespace    fatfrog.torn.fat-frog-folders
-// @version      0.9.2
+// @version      0.9.3
 // @author       pawl [1821105], with claude.ai
 // @description  Groups the mobile "Topbar (legacy)" menu buttons into labelled folders, adds custom Torn links, set up from a folder or button's own long-press menu (shown in Lily Pad if installed, or on the General settings page if not). Uses Torn's own buttons, so badges and alerts keep working. Connects to Lily Pad. No network requests.
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   folders
 // @fatfrog-icon folders
 // @fatfrog-summary Groups the mobile menu into folders
-// @fatfrog-notes The settings panel's Terms of Service line now only shows on its own (standalone) settings view - once Lily Pad shows its own Details tab, this one steps aside instead of repeating it.
+// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
 // @fatfrog-page            Everywhere
 // @fatfrog-key             none
 // @fatfrog-tos-storage     Only locally (your folders, links and layout choices, in this browser)
@@ -39,7 +39,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.9.2';
+  const VERSION = '0.9.3';
   const CFG_KEY = 'tmbg-config-v1';
   const KNOWN_KEY = 'tmbg-known-v1';
   const SCROLL_KEY = 'tmbg-scroll';
@@ -1758,12 +1758,11 @@
    *     }
    *   });
    *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
-   *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key, then PDA key
+   *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
    * ------------------------------------------------------------------ */
   function FatFrogHubClient(meta) {
     const EV = 'fatfrog:hub:';
     const STORE = 'fatfrog:hub:v1';
-    const PDA = '###PDA-APIKEY###';
     const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } };
     const detail = (e) => { try { return typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail || {}; } catch (_) { return {}; } };
     const settings = meta.settings && typeof meta.settings.render === 'function' ? meta.settings : null;
@@ -2155,7 +2154,7 @@
       'color:inherit !important;opacity:.85 !important;cursor:pointer !important;text-decoration:none !important;' +
       'line-height:0 !important;float:none !important;background:none !important;border:0 !important';
     // The name of the Torn page you're on (e.g. "Hospital"), for the shared pop-up's heading.
-    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title');
+    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title, .crimes-app-header');
     const heading = () => { const host = titleHost(); return host ? host.querySelector('h4, h1, h2') : null; };
     const pageTitle = () => {
       const el = (heading() || titleHost() || document.createElement('i')).cloneNode(true);
@@ -2171,7 +2170,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-10c';
+    const CLIENT_STAMP = '2026-12-23a';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -2238,7 +2237,7 @@
         else if (typeof meta.onOpenSettings === 'function') meta.onOpenSettings();
       },
       settings: () => { const s = Object.assign({ numberFormat: 'full', timeFormat: 'tct' }, read()); delete s.apiKey; return s; },
-      key: (own) => own || read().apiKey || (PDA.includes('#') ? '' : PDA),
+      key: (own) => own || read().apiKey || '',
       setOwnKey: (has) => { meta.hasOwnKey = !!has; register(); },
       // Optional-key scripts: tell the hub whether the user chose the shared key, their own, or none.
       setKeyUse: (use) => { meta.keyUse = String(use || ''); register(); },
@@ -2263,7 +2262,7 @@
   const hub = FatFrogHubClient({
     id: 'folders',
     name: 'Fat Frog Folders',
-    version: '0.9.2',
+    version: '0.9.3',
     access: '',
     reason: "Doesn't use an API key; works only from the page you're viewing",
     hasOwnKey: false,

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Bust
 // @namespace    fatfrog.torn.bust
-// @version      0.4.6
+// @version      0.4.7
 // @description  Bust and Bail buttons on the jail page and on jailed players' profiles: one press busts the easiest suitable prisoner (with success chance and bust penalty) or bails the cheapest one. Uses its own custom API key (basic, perks, log), never Lily Pad's shared key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/jailview.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   bust
 // @fatfrog-icon M41 76H79a5 5 0 0 1 5 5V93a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V81a5 5 0 0 1 5-5ZM47 76V68a12 12 0 0 1 23-5M60 84V90
 // @fatfrog-summary One-press busting and bailing, with success chance, bust penalty and a pause when odds drop
-// @fatfrog-notes Hides Torn's "You take a trip down to the jail" message on the jail page. Other jail messages (e.g. when you're in jail) still show.
+// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
 // @fatfrog-page Jail | https://www.torn.com/jailview.php
 // @fatfrog-page Profiles of jailed players | https://www.torn.com/profiles.php
 // @fatfrog-key custom
@@ -58,7 +58,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.4.6'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.4.7'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:bust:settings';
     const CACHE_KEY = 'fatfrog:bust:cache';
     const OWN_KEY = 'fatfrog:bust:own-key';
@@ -176,12 +176,11 @@
      *     }
      *   });
      *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
-     *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key, then PDA key
+     *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
      * ------------------------------------------------------------------ */
     function FatFrogHubClient(meta) {
       const EV = 'fatfrog:hub:';
       const STORE = 'fatfrog:hub:v1';
-      const PDA = '###PDA-APIKEY###';
       const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } };
       const detail = (e) => { try { return typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail || {}; } catch (_) { return {}; } };
       const settings = meta.settings && typeof meta.settings.render === 'function' ? meta.settings : null;
@@ -573,7 +572,7 @@
         'color:inherit !important;opacity:.85 !important;cursor:pointer !important;text-decoration:none !important;' +
         'line-height:0 !important;float:none !important;background:none !important;border:0 !important';
       // The name of the Torn page you're on (e.g. "Hospital"), for the shared pop-up's heading.
-      const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title');
+      const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title, .crimes-app-header');
       const heading = () => { const host = titleHost(); return host ? host.querySelector('h4, h1, h2') : null; };
       const pageTitle = () => {
         const el = (heading() || titleHost() || document.createElement('i')).cloneNode(true);
@@ -589,7 +588,7 @@
         else openPanel();
       };
       // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-      const CLIENT_STAMP = '2026-12-10c';
+      const CLIENT_STAMP = '2026-12-23a';
       // Several scripts can carry different copies of this client. The newest copy wins: it replaces
       // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
       // leave the page with a broken button.
@@ -656,7 +655,7 @@
           else if (typeof meta.onOpenSettings === 'function') meta.onOpenSettings();
         },
         settings: () => { const s = Object.assign({ numberFormat: 'full', timeFormat: 'tct' }, read()); delete s.apiKey; return s; },
-        key: (own) => own || read().apiKey || (PDA.includes('#') ? '' : PDA),
+        key: (own) => own || read().apiKey || '',
         setOwnKey: (has) => { meta.hasOwnKey = !!has; register(); },
         // Optional-key scripts: tell the hub whether the user chose the shared key, their own, or none.
         setKeyUse: (use) => { meta.keyUse = String(use || ''); register(); },
@@ -677,7 +676,7 @@
     const hub = FatFrogHubClient({
         id: 'bust',
         name: 'Fat Frog Bust',
-        version: '0.4.6',
+        version: '0.4.7',
         access: 'full',
         selections: { user: ['basic', 'perks', 'log'] },
         reason: 'Uses its own custom key (basic, perks, log), set in Fat Frog Bust\'s settings: never Lily Pad\'s shared key',
@@ -702,7 +701,7 @@
         },
         settings: { tabs: [{ id: 'main', label: 'Settings' }, { id: 'key', label: 'API key' }], render: renderSettings },
     });
-    // Own key only: deliberately not hub.key(), which would fall back to the hub's shared key or PDA's.
+    // Own key only: deliberately not hub.key(), which would fall back to the hub's shared key.
     const apiKey = () => ownKey();
 
     function renderSettings(tab, box) {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Balance
 // @namespace    fatfrog.torn.balance
-// @version      0.9.1
+// @version      0.9.2
 // @description  Buy and sell stocks by cash amount, and money boxes (trade, PI vault, company vault) that fill themselves to the max, with your own quick buttons. No API key, no network requests.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=stocks*
@@ -16,7 +16,7 @@
 // @fatfrog-id   balance
 // @fatfrog-icon M60 56V98M44 98H76M30 64H90M30 64L22 82H38ZM90 64L82 82H98Z
 // @fatfrog-summary Stock buy/sell by cash amount; trade, PI vault and company vault money boxes auto-filled to max, with custom buttons
-// @fatfrog-notes Without Lily Pad, the Trade tab of Balance's settings now ends with a Details section: where it works, that it uses no API key, and its Terms of Service.
+// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
 // @fatfrog-page Trade | https://www.torn.com/trade.php
 // @fatfrog-page Stock market | https://www.torn.com/page.php?sid=stocks
 // @fatfrog-page PI vault | https://www.torn.com/properties.php#/p=options&tab=vault
@@ -106,12 +106,11 @@
    *     }
    *   });
    *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
-   *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key, then PDA key
+   *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
    * ------------------------------------------------------------------ */
   function FatFrogHubClient(meta) {
     const EV = 'fatfrog:hub:';
     const STORE = 'fatfrog:hub:v1';
-    const PDA = '###PDA-APIKEY###';
     const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } };
     const detail = (e) => { try { return typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail || {}; } catch (_) { return {}; } };
     const settings = meta.settings && typeof meta.settings.render === 'function' ? meta.settings : null;
@@ -503,7 +502,7 @@
       'color:inherit !important;opacity:.85 !important;cursor:pointer !important;text-decoration:none !important;' +
       'line-height:0 !important;float:none !important;background:none !important;border:0 !important';
     // The name of the Torn page you're on (e.g. "Hospital"), for the shared pop-up's heading.
-    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title');
+    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title, .crimes-app-header');
     const heading = () => { const host = titleHost(); return host ? host.querySelector('h4, h1, h2') : null; };
     const pageTitle = () => {
       const el = (heading() || titleHost() || document.createElement('i')).cloneNode(true);
@@ -519,7 +518,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-10c';
+    const CLIENT_STAMP = '2026-12-23a';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -586,7 +585,7 @@
         else if (typeof meta.onOpenSettings === 'function') meta.onOpenSettings();
       },
       settings: () => { const s = Object.assign({ numberFormat: 'full', timeFormat: 'tct' }, read()); delete s.apiKey; return s; },
-      key: (own) => own || read().apiKey || (PDA.includes('#') ? '' : PDA),
+      key: (own) => own || read().apiKey || '',
       setOwnKey: (has) => { meta.hasOwnKey = !!has; register(); },
       // Optional-key scripts: tell the hub whether the user chose the shared key, their own, or none.
       setKeyUse: (use) => { meta.keyUse = String(use || ''); register(); },
@@ -1322,7 +1321,7 @@
   const hub = FatFrogHubClient({
     id: 'balance',
     name: 'Fat Frog Balance',
-    version: '0.9.1',
+    version: '0.9.2',
     access: '',
     hasOwnKey: false,
     iconPath: 'M60 56V98M44 98H76M30 64H90M30 64L22 82H38ZM90 64L82 82H98Z',

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Panic
 // @namespace    fatfrog.torn.panic
-// @version      0.9.1
+// @version      0.9.2
 // @description  One-click cash deposit to Ghost Trade / Faction / Company / Private Island vaults, with an attack-aware full-screen panic catcher (configurable thresholds), a collapsible edge-docked control cluster and an optional desktop keybind. Settings live in Lily Pad (the Fat Frog hub) if installed, or this script's own pop-up. All actions are user-initiated; no non-API network requests are ever made by this script, and it never uses an API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   panic
 // @fatfrog-icon M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100
 // @fatfrog-summary One-click cash deposits and an attack-aware panic button
-// @fatfrog-notes Panic's own settings now show where it works, that it needs no API key, and its Terms of Service when Lily Pad isn't installed.
+// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
 // @fatfrog-page Everywhere
 // @fatfrog-key none
 // @fatfrog-tos-storage Only locally (your settings and Ghost trade ID, in this browser)
@@ -1282,12 +1282,11 @@
      *     }
      *   });
      *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
-     *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key, then PDA key
+     *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
      * ------------------------------------------------------------------ */
     function FatFrogHubClient(meta) {
       const EV = 'fatfrog:hub:';
       const STORE = 'fatfrog:hub:v1';
-      const PDA = '###PDA-APIKEY###';
       const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } };
       const detail = (e) => { try { return typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail || {}; } catch (_) { return {}; } };
       const settings = meta.settings && typeof meta.settings.render === 'function' ? meta.settings : null;
@@ -1679,7 +1678,7 @@
         'color:inherit !important;opacity:.85 !important;cursor:pointer !important;text-decoration:none !important;' +
         'line-height:0 !important;float:none !important;background:none !important;border:0 !important';
       // The name of the Torn page you're on (e.g. "Hospital"), for the shared pop-up's heading.
-      const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title');
+      const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title, .crimes-app-header');
       const heading = () => { const host = titleHost(); return host ? host.querySelector('h4, h1, h2') : null; };
       const pageTitle = () => {
         const el = (heading() || titleHost() || document.createElement('i')).cloneNode(true);
@@ -1695,7 +1694,7 @@
         else openPanel();
       };
       // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-      const CLIENT_STAMP = '2026-12-10c';
+      const CLIENT_STAMP = '2026-12-23a';
       // Several scripts can carry different copies of this client. The newest copy wins: it replaces
       // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
       // leave the page with a broken button.
@@ -1762,7 +1761,7 @@
           else if (typeof meta.onOpenSettings === 'function') meta.onOpenSettings();
         },
         settings: () => { const s = Object.assign({ numberFormat: 'full', timeFormat: 'tct' }, read()); delete s.apiKey; return s; },
-        key: (own) => own || read().apiKey || (PDA.includes('#') ? '' : PDA),
+        key: (own) => own || read().apiKey || '',
         setOwnKey: (has) => { meta.hasOwnKey = !!has; register(); },
         // Optional-key scripts: tell the hub whether the user chose the shared key, their own, or none.
         setKeyUse: (use) => { meta.keyUse = String(use || ''); register(); },
@@ -1785,7 +1784,7 @@
     const hub = FatFrogHubClient({
         id: 'panic',
         name: 'Fat Frog Panic',
-        version: '0.9.1',
+        version: '0.9.2',
         access: '',
         reason: "Doesn't use an API key; deposits cash with the buttons already on the page you're viewing",
         hasOwnKey: false,

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Medical
 // @namespace    fatfrog.torn.medical
-// @version      0.2.5
+// @version      0.2.6
 // @description  A Medical bar on the Items and Faction Armoury pages: one press uses the next medical item for a Full Heal or a Med Out, choosing the mix that costs the least medical cooldown. Needs a Minimal API key (perks, cooldowns, life, status, inventory).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/item.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   medical
 // @fatfrog-icon M50 60H70V72H82V88H70V100H50V88H38V72H50Z
 // @fatfrog-summary Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown
-// @fatfrog-notes The API key box moved to the bottom of Settings and only shows without Lily Pad. With Lily Pad and no shared key, the bar says to add a key in Lily Pad and a press opens it.
+// @fatfrog-notes Never uses Torn PDA's own key any more, so PDA doesn't ask for one on install. On PDA, add your key in Lily Pad (or this script's settings).
 // @fatfrog-page            Items | https://www.torn.com/item.php
 // @fatfrog-page            Faction Armoury | https://www.torn.com/factions.php?step=your#/tab=armoury
 // @fatfrog-key             minimal
@@ -57,7 +57,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.2.5'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.2.6'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:medical:settings';
     const CACHE_KEY = 'fatfrog:medical:cache';
     const OWN_KEY = 'fatfrog:medical:own-key';
@@ -161,12 +161,11 @@
      *     }
      *   });
      *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
-     *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key, then PDA key
+     *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
      * ------------------------------------------------------------------ */
     function FatFrogHubClient(meta) {
       const EV = 'fatfrog:hub:';
       const STORE = 'fatfrog:hub:v1';
-      const PDA = '###PDA-APIKEY###';
       const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } };
       const detail = (e) => { try { return typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail || {}; } catch (_) { return {}; } };
       const settings = meta.settings && typeof meta.settings.render === 'function' ? meta.settings : null;
@@ -558,7 +557,7 @@
         'color:inherit !important;opacity:.85 !important;cursor:pointer !important;text-decoration:none !important;' +
         'line-height:0 !important;float:none !important;background:none !important;border:0 !important';
       // The name of the Torn page you're on (e.g. "Hospital"), for the shared pop-up's heading.
-      const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title');
+      const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title, .crimes-app-header');
       const heading = () => { const host = titleHost(); return host ? host.querySelector('h4, h1, h2') : null; };
       const pageTitle = () => {
         const el = (heading() || titleHost() || document.createElement('i')).cloneNode(true);
@@ -574,7 +573,7 @@
         else openPanel();
       };
       // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-      const CLIENT_STAMP = '2026-12-10c';
+      const CLIENT_STAMP = '2026-12-23a';
       // Several scripts can carry different copies of this client. The newest copy wins: it replaces
       // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
       // leave the page with a broken button.
@@ -641,7 +640,7 @@
           else if (typeof meta.onOpenSettings === 'function') meta.onOpenSettings();
         },
         settings: () => { const s = Object.assign({ numberFormat: 'full', timeFormat: 'tct' }, read()); delete s.apiKey; return s; },
-        key: (own) => own || read().apiKey || (PDA.includes('#') ? '' : PDA),
+        key: (own) => own || read().apiKey || '',
         setOwnKey: (has) => { meta.hasOwnKey = !!has; register(); },
         // Optional-key scripts: tell the hub whether the user chose the shared key, their own, or none.
         setKeyUse: (use) => { meta.keyUse = String(use || ''); register(); },
@@ -662,7 +661,7 @@
     const hub = FatFrogHubClient({
         id: 'medical',
         name: 'Fat Frog Medical',
-        version: '0.2.5',
+        version: '0.2.6',
         access: 'minimal',
         selections: { user: ['perks', 'cooldowns', 'bars', 'profile', 'inventory'] },
         reason: 'Reads your medical items, effectiveness and life regeneration perks, life, hospital time and medical cooldown', // same words as @fatfrog-key-why
@@ -689,9 +688,8 @@
         },
         settings: { tabs: [{ id: 'main', label: 'Settings' }], render: renderSettings }, // the API key box is at the bottom, without Lily Pad only
     });
-    // With the hub installed: always the hub's shared key. Without it: this script's own key (or Torn PDA's).
-    const PDA_KEY = '###PDA-APIKEY###'; // Torn PDA fills this in; elsewhere it stays as written
-    const apiKey = () => (hub.installed() ? hub.key('') : ownKey() || (PDA_KEY.includes('#') ? '' : PDA_KEY));
+    // With the hub installed: always the hub's shared key. Without it: this script's own key. Never Torn PDA's own.
+    const apiKey = () => (hub.installed() ? hub.key('') : ownKey());
 
     // ─── Small helpers ───────────────────────────────────────────────────────
     function el(tag, cls, text) {

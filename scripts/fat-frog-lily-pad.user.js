@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.2
+// @version      0.14.3
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Clearer buttons: "Not now" is now "Update cancelled", and "Remove" on an Installing script is now "Install cancelled". The two buttons are stacked beside the message.
+// @fatfrog-notes No longer uses Torn PDA's own key, so PDA no longer asks for one on install. PDA players: paste your key into Lily Pad once.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.2';
+  const VERSION = '0.14.3';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -72,8 +72,8 @@
   const STORE = 'fatfrog:hub:v1';
   const SEEN = 'fatfrog:hub:scripts';
   const ALERT = 'fatfrog:hub:alert';
-  const PDA_KEY = '###PDA-APIKEY###'; // Torn PDA swaps this for your key; elsewhere it stays as-is
-  const IS_PDA = !PDA_KEY.includes('#');
+  // Fat Frog never uses the key Torn PDA fills in (pawl, 23 Dec 2026, for security): only the key you paste
+  // here. So Lily Pad and the other scripts carry no PDA key placeholder, and PDA never asks for one.
   const RECHECK_MS = 12 * 60 * 60 * 1000;
   const LATEST = 'fatfrog:hub:latest';
   const KNOWN = 'fatfrog:hub:known';     // { ids: [...] } public scripts you've already been shown
@@ -183,8 +183,8 @@
   const markPending = (id) => { if (id && !seen[id]) { pending[id] = Date.now(); writeJSON(PENDING, pending); } };
   const live = new Map();
 
-  const activeKey = () => state.apiKey || (IS_PDA ? PDA_KEY : '');
-  const keySource = () => (state.apiKey ? 'manual' : IS_PDA ? 'pda' : 'none');
+  const activeKey = () => state.apiKey || '';
+  const keySource = () => (state.apiKey ? 'manual' : 'none');
   const currentInfo = () => (state.keyInfo && state.keyInfo.tail === tail(activeKey()) ? state.keyInfo : null);
 
   function publicView() {
@@ -1018,7 +1018,7 @@
     if (src === 'none') return 'No key set. Scripts that need one will use their own key, if they have one.';
     const info = currentInfo();
     const who = info ? ` · ${esc(info.name)} [${esc(info.id)}] · ${esc(info.access)}` : state.keyError ? ` · not working: ${esc(state.keyError)}` : ' · not checked yet';
-    return (src === 'pda' ? 'Using your Torn PDA key' : 'Shared key saved') + who;
+    return 'Shared key saved' + who;
   }
 
   // Only shown when a script isn't covered: no key while one is needed, a key below the level a
@@ -1233,7 +1233,7 @@
         <summary><span class="${NS}-h">Shared API key</span><span class="${NS}-muted">${keySummary()}</span></summary>
         <div class="${NS}-row">
           <input class="${NS}-in" id="${NS}-key" type="password" autocomplete="off" spellcheck="false" maxlength="16"
-            placeholder="${IS_PDA ? 'Optional: leave empty to use your PDA key' : '16-character API key'}" value="${esc(state.apiKey)}">
+            placeholder="16-character API key" value="${esc(state.apiKey)}">
           <button class="${NS}-btn" data-act="show">Show</button>
         </div>
         <div class="${NS}-row">
@@ -1506,9 +1506,9 @@
     m.querySelector('[data-act="savekey"]').addEventListener('click', async (e) => {
       const btn = e.target;
       const val = keyIn.value.trim();
-      if (!val && !IS_PDA) { setStatus(status, 'Enter a key first.', 'err'); return; }
+      if (!val) { setStatus(status, 'Enter a key first.', 'err'); return; }
       if (val && !/^[A-Za-z0-9]{16}$/.test(val)) { setStatus(status, 'A Torn API key is 16 letters and numbers.', 'err'); return; }
-      const key = val || PDA_KEY;
+      const key = val;
       btn.disabled = true;
       setStatus(status, 'Checking key with api.torn.com…');
       try {
@@ -1526,7 +1526,6 @@
     m.querySelector('[data-act="clearkey"]').addEventListener('click', () => {
       save({ apiKey: '', keyInfo: null, keyError: '' });
       renderModal();
-      if (IS_PDA) backgroundCheck().then(() => { if (isOpen() && !page) renderModal(); });
     });
 
     m.querySelectorAll('[data-set]').forEach((el) => el.addEventListener('change', () => {

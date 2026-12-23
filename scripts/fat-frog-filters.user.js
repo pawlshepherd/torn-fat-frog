@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Filters
 // @namespace    fatfrog.torn.fat-frog-filters
-// @version      0.12.4
+// @version      0.12.5
 // @description  Hide and highlight rows with your own rules: Raceway custom races (with sorting and car suggestions), the hospital list, bounties and the Auction House.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=racing*
@@ -17,7 +17,7 @@
 // @fatfrog-id   fat-frog-filters
 // @fatfrog-icon M28 58H92L68 81V98L52 90V81Z
 // @fatfrog-summary Hide and highlight races, hospital, bounty and auction rows with your own rules
-// @fatfrog-notes Car suggestions now also work when you create your own race: after you press create, the cars named for the track you picked are highlighted and moved to the top.
+// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
 // @fatfrog-page            Raceway | https://www.torn.com/page.php?sid=racing
 // @fatfrog-page            Hospital | https://www.torn.com/hospitalview.php
 // @fatfrog-page            Bounties | https://www.torn.com/bounties.php
@@ -50,7 +50,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.12.4'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.12.5'; // keep in step with @version and the version given to FatFrogHubClient below
     const KEY = 'fatfrog:filters:v1';
     const TRACKS = ['Uptown', 'Withdrawal', 'Underdog', 'Parkland', 'Docks', 'Commerce', 'Two Islands', 'Industrial',
         'Vector', 'Mudpit', 'Hammerhead', 'Sewage', 'Meltdown', 'Speedway', 'Stone Park', 'Convict'];
@@ -963,12 +963,11 @@
      *     }
      *   });
      *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
-     *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key, then PDA key
+     *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
      * ------------------------------------------------------------------ */
     function FatFrogHubClient(meta) {
       const EV = 'fatfrog:hub:';
       const STORE = 'fatfrog:hub:v1';
-      const PDA = '###PDA-APIKEY###';
       const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } };
       const detail = (e) => { try { return typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail || {}; } catch (_) { return {}; } };
       const settings = meta.settings && typeof meta.settings.render === 'function' ? meta.settings : null;
@@ -1360,7 +1359,7 @@
         'color:inherit !important;opacity:.85 !important;cursor:pointer !important;text-decoration:none !important;' +
         'line-height:0 !important;float:none !important;background:none !important;border:0 !important';
       // The name of the Torn page you're on (e.g. "Hospital"), for the shared pop-up's heading.
-      const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title');
+      const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title, .crimes-app-header');
       const heading = () => { const host = titleHost(); return host ? host.querySelector('h4, h1, h2') : null; };
       const pageTitle = () => {
         const el = (heading() || titleHost() || document.createElement('i')).cloneNode(true);
@@ -1376,7 +1375,7 @@
         else openPanel();
       };
       // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-      const CLIENT_STAMP = '2026-12-10c';
+      const CLIENT_STAMP = '2026-12-23a';
       // Several scripts can carry different copies of this client. The newest copy wins: it replaces
       // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
       // leave the page with a broken button.
@@ -1443,7 +1442,7 @@
           else if (typeof meta.onOpenSettings === 'function') meta.onOpenSettings();
         },
         settings: () => { const s = Object.assign({ numberFormat: 'full', timeFormat: 'tct' }, read()); delete s.apiKey; return s; },
-        key: (own) => own || read().apiKey || (PDA.includes('#') ? '' : PDA),
+        key: (own) => own || read().apiKey || '',
         setOwnKey: (has) => { meta.hasOwnKey = !!has; register(); },
         // Optional-key scripts: tell the hub whether the user chose the shared key, their own, or none.
         setKeyUse: (use) => { meta.keyUse = String(use || ''); register(); },
@@ -1464,7 +1463,7 @@
     const hub = FatFrogHubClient({
         id: 'fat-frog-filters',
         name: 'Fat Frog Filters',
-        version: '0.12.4',
+        version: '0.12.5',
         access: '',                     // no API key needed (Lily Pad shows its own "No key needed" tag)
         iconPath: 'M28 58H92L68 81V98L52 90V81Z',   // funnel (our own drawing; not in FROG_SYMBOLS)
         visibility: 'public',

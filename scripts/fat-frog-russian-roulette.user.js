@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Russian Roulette
 // @namespace    fatfrog.torn.russian-roulette
-// @version      0.9.3
+// @version      0.9.4
 // @description  Russian Roulette helper: today's profit or loss in place of the page title (from the page, or exactly from your Torn logs with an optional key), countdowns on lobby matches, your bet filled with all your cash, the confirm button under your finger, and optional hiding of Acts of Courage.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=russianRoulette*
@@ -13,7 +13,7 @@
 // @fatfrog-id   russian-roulette
 // @fatfrog-icon M40 77a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM60 67h0M68.7 72h0M68.7 82h0M60 87h0M51.3 82h0M51.3 72h0
 // @fatfrog-summary Daily profit/loss, match countdowns, all-cash bet and confirm button helper (optional key)
-// @fatfrog-notes The optional key is now a small custom key of your own (log only), with a link to make it; the Lily Pad key is no longer used. Terms are shown next to the key box, and settings no longer repeat themselves.
+// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
 // @fatfrog-page            Russian Roulette | https://www.torn.com/page.php?sid=russianRoulette
 // @fatfrog-key             custom optional
 // @fatfrog-key-why         Reads your Russian Roulette win and loss log entries to work out today's exact profit or loss, including games played on other devices
@@ -145,12 +145,11 @@
    *     }
    *   });
    *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
-   *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key, then PDA key
+   *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
    * ------------------------------------------------------------------ */
   function FatFrogHubClient(meta) {
     const EV = 'fatfrog:hub:';
     const STORE = 'fatfrog:hub:v1';
-    const PDA = '###PDA-APIKEY###';
     const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } };
     const detail = (e) => { try { return typeof e.detail === 'string' ? JSON.parse(e.detail) : e.detail || {}; } catch (_) { return {}; } };
     const settings = meta.settings && typeof meta.settings.render === 'function' ? meta.settings : null;
@@ -542,7 +541,7 @@
       'color:inherit !important;opacity:.85 !important;cursor:pointer !important;text-decoration:none !important;' +
       'line-height:0 !important;float:none !important;background:none !important;border:0 !important';
     // The name of the Torn page you're on (e.g. "Hospital"), for the shared pop-up's heading.
-    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title');
+    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title, .crimes-app-header');
     const heading = () => { const host = titleHost(); return host ? host.querySelector('h4, h1, h2') : null; };
     const pageTitle = () => {
       const el = (heading() || titleHost() || document.createElement('i')).cloneNode(true);
@@ -558,7 +557,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-10c';
+    const CLIENT_STAMP = '2026-12-23a';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -625,7 +624,7 @@
         else if (typeof meta.onOpenSettings === 'function') meta.onOpenSettings();
       },
       settings: () => { const s = Object.assign({ numberFormat: 'full', timeFormat: 'tct' }, read()); delete s.apiKey; return s; },
-      key: (own) => own || read().apiKey || (PDA.includes('#') ? '' : PDA),
+      key: (own) => own || read().apiKey || '',
       setOwnKey: (has) => { meta.hasOwnKey = !!has; register(); },
       // Optional-key scripts: tell the hub whether the user chose the shared key, their own, or none.
       setKeyUse: (use) => { meta.keyUse = String(use || ''); register(); },
@@ -645,7 +644,7 @@
   const hub = FatFrogHubClient({
     id: 'russian-roulette',
     name: 'Fat Frog Russian Roulette',
-    version: '0.9.3',
+    version: '0.9.4',
     access: 'full',
     selections: { user: ['log'] },
     keyOptional: true,
