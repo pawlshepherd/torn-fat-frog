@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Panic
 // @namespace    fatfrog.torn.panic
-// @version      0.9.2
+// @version      0.9.3
 // @description  One-click cash deposit to Ghost Trade / Faction / Company / Private Island vaults, with an attack-aware full-screen panic catcher (configurable thresholds), a collapsible edge-docked control cluster and an optional desktop keybind. Settings live in Lily Pad (the Fat Frog hub) if installed, or this script's own pop-up. All actions are user-initiated; no non-API network requests are ever made by this script, and it never uses an API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   panic
 // @fatfrog-icon M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100
 // @fatfrog-summary One-click cash deposits and an attack-aware panic button
-// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
+// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
 // @fatfrog-page Everywhere
 // @fatfrog-key none
 // @fatfrog-tos-storage Only locally (your settings and Ghost trade ID, in this browser)
@@ -1260,6 +1260,9 @@
      *     audience: '39th Family',                   // who a faction-only script is for (shown in the hub)
      *     pageUrl: 'https://www.torn.com/hospitalview.php', // a Torn page where the script runs; the hub links to it
      *     pageName: 'Hospital',                      //   when its settings are opened somewhere it isn't running
+     *     storage: ['fatfrog:bust:settings',         // saved settings Lily Pad can back up and restore (localStorage keys).
+     *       { key: 'fatfrog:x:v1', omit: ['apiKey'] }], //   Leave out keys and caches; omit = fields inside a saved object that
+     *                                                //   are never exported or overwritten (e.g. an own API key)
      *     details: {                                 // the exact same facts as the script's @fatfrog-* header lines
      *       pages: [{ name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' }], // or [{ name: 'Everywhere' }]
      *       key: { level: 'minimal', optional: false, why: 'Reads your life and medical cooldown', selections: ['user.bars'] },
@@ -1515,6 +1518,7 @@
         visibility: meta.visibility || 'public', audience: meta.audience || '',
         tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
         hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
+        storage: Array.isArray(meta.storage) ? meta.storage : [],
         siteWide: !!meta.siteWide,
         pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
       }) }));
@@ -1694,7 +1698,7 @@
         else openPanel();
       };
       // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-      const CLIENT_STAMP = '2026-12-23a';
+      const CLIENT_STAMP = '2026-12-23b';
       // Several scripts can carry different copies of this client. The newest copy wins: it replaces
       // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
       // leave the page with a broken button.
@@ -1784,12 +1788,14 @@
     const hub = FatFrogHubClient({
         id: 'panic',
         name: 'Fat Frog Panic',
-        version: '0.9.2',
+        version: '0.9.3',
         access: '',
         reason: "Doesn't use an API key; deposits cash with the buttons already on the page you're viewing",
         hasOwnKey: false,
         iconPath: 'M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100',
         visibility: 'public',
+        // Saved settings Lily Pad can back up and restore (no keys or caches).
+        storage: ['tpd_settings'],
         siteWide: true,
         details: {
             pages: [{ name: 'Everywhere' }],

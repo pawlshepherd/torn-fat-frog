@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Media
 // @namespace    fatfrog.torn.media
-// @version      0.9.4
+// @version      0.9.5
 // @description  Shows pictures, GIFs and YouTube links in Torn chat as previews you can open full screen, loads blocked pictures (like imgur in the UK) through DuckDuckGo's image proxy, and uploads pictures to your own ImgBB account. No Torn API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -15,7 +15,7 @@
 // @fatfrog-id   media
 // @fatfrog-icon M36 58H84a6 6 0 0 1 6 6V92a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V64a6 6 0 0 1 6-6ZM38 91L52 77L62 87L69 80L82 91M77 68h0
 // @fatfrog-summary Pictures, GIFs and YouTube in chat, full-screen viewer, imgur fix, ImgBB uploads
-// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
+// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
 // @fatfrog-page Everywhere
 // @fatfrog-key  none
 // @fatfrog-site proxy.duckduckgo.com | Loads chat previews and imgur pictures so they show where their site is blocked (can be turned off) | https://duckduckgo.com/privacy
@@ -112,6 +112,9 @@
    *     audience: '39th Family',                   // who a faction-only script is for (shown in the hub)
    *     pageUrl: 'https://www.torn.com/hospitalview.php', // a Torn page where the script runs; the hub links to it
    *     pageName: 'Hospital',                      //   when its settings are opened somewhere it isn't running
+   *     storage: ['fatfrog:bust:settings',         // saved settings Lily Pad can back up and restore (localStorage keys).
+   *       { key: 'fatfrog:x:v1', omit: ['apiKey'] }], //   Leave out keys and caches; omit = fields inside a saved object that
+   *                                                //   are never exported or overwritten (e.g. an own API key)
    *     details: {                                 // the exact same facts as the script's @fatfrog-* header lines
    *       pages: [{ name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' }], // or [{ name: 'Everywhere' }]
    *       key: { level: 'minimal', optional: false, why: 'Reads your life and medical cooldown', selections: ['user.bars'] },
@@ -367,6 +370,7 @@
       visibility: meta.visibility || 'public', audience: meta.audience || '',
       tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
       hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
+      storage: Array.isArray(meta.storage) ? meta.storage : [],
       siteWide: !!meta.siteWide,
       pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
     }) }));
@@ -546,7 +550,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-23a';
+    const CLIENT_STAMP = '2026-12-23b';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -1643,11 +1647,13 @@
   const hub = FatFrogHubClient({
     id: 'media',
     name: NAME,
-    version: '0.9.4',
+    version: '0.9.5',
     access: '',
     hasOwnKey: false,
     iconPath: MEDIA_ICON,
     visibility: 'public',
+    // Saved settings Lily Pad can back up and restore (no keys or caches).
+    storage: [{ key: 'fatfrog:media:v1', omit: ['key'] }],
     siteWide: true,
     // Word for word the @fatfrog-page / -key / -site / -tos- header lines (Lily Pad's Details tab
     // reads those). Shown in this script's own settings only when Lily Pad isn't installed.

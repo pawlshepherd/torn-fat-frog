@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Status
 // @namespace    fatfrog.torn.status
-// @version      0.9.2
+// @version      0.9.3
 // @description  Hides chosen status icons (flying, hospital, jail, drug addiction, etc.) from your sidebar. Pick which ones from Lily Pad if installed, or this script's own settings pop-up. Pure CSS/DOM, no network requests, no API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   status
 // @fatfrog-icon eye
 // @fatfrog-summary Hides chosen status icons from your sidebar
-// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
+// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
 // @fatfrog-page Everywhere
 // @fatfrog-key none
 // @fatfrog-tos-storage Only locally (which icons you've hidden, and the names of icons it has seen on your sidebar)
@@ -62,7 +62,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.9.2';
+  const VERSION = '0.9.3';
   const STORE_KEY = 'fatfrog:status:v1';
   const ICON_MIN = 1;
   const ICON_MAX = 91; // the ids are fixed/baked into Torn itself, not this script's own numbering
@@ -406,6 +406,9 @@
    *     audience: '39th Family',                   // who a faction-only script is for (shown in the hub)
    *     pageUrl: 'https://www.torn.com/hospitalview.php', // a Torn page where the script runs; the hub links to it
    *     pageName: 'Hospital',                      //   when its settings are opened somewhere it isn't running
+   *     storage: ['fatfrog:bust:settings',         // saved settings Lily Pad can back up and restore (localStorage keys).
+   *       { key: 'fatfrog:x:v1', omit: ['apiKey'] }], //   Leave out keys and caches; omit = fields inside a saved object that
+   *                                                //   are never exported or overwritten (e.g. an own API key)
    *     details: {                                 // the exact same facts as the script's @fatfrog-* header lines
    *       pages: [{ name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' }], // or [{ name: 'Everywhere' }]
    *       key: { level: 'minimal', optional: false, why: 'Reads your life and medical cooldown', selections: ['user.bars'] },
@@ -661,6 +664,7 @@
       visibility: meta.visibility || 'public', audience: meta.audience || '',
       tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
       hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
+      storage: Array.isArray(meta.storage) ? meta.storage : [],
       siteWide: !!meta.siteWide,
       pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
     }) }));
@@ -840,7 +844,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-23a';
+    const CLIENT_STAMP = '2026-12-23b';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -929,11 +933,13 @@
   const hub = FatFrogHubClient({
     id: 'status',
     name: 'Fat Frog Status',
-    version: '0.9.2', // keep in step with @version and VERSION above (tools/build.js checks this)
+    version: '0.9.3', // keep in step with @version and VERSION above (tools/build.js checks this)
     access: '',
     hasOwnKey: false,
     icon: 'eye',
     visibility: 'public',
+    // Saved settings Lily Pad can back up and restore (no keys or caches).
+    storage: ['fatfrog:status:v1'],
     // Hiding icons isn't about any one page, so it's listed in the hub's main list only, never in
     // a page's picker, and it never draws the Fat Frog button. Without the hub, its own settings
     // box is embedded directly on preferences.php (see initOwnSettingsBox) since it has no other

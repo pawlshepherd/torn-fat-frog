@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.5
+// @version      0.14.6
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Lily Pad's own update bar now turns yellow after you press Update, with Reload and Update cancelled buttons, like the other scripts.
+// @fatfrog-notes New: Back up settings. Copy the settings of Lily Pad and all your Fat Frog scripts (never your API keys) and restore them on another device, by pasting or from a file.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.5';
+  const VERSION = '0.14.6';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -423,6 +423,18 @@
     return out;
   }
 
+  // A script's saved settings, for Back up settings: localStorage keys, each with fields inside it that are
+  // never exported or overwritten (e.g. an own API key). Lily Pad's own keys can't be claimed by a script.
+  const STORAGE_KEY_RE = /^[A-Za-z0-9:_.-]{1,80}$/;
+  function cleanStorage(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 10).map((x) => {
+      const key = String(typeof x === 'string' ? x : (x && x.key) || '');
+      if (!STORAGE_KEY_RE.test(key) || key.startsWith('fatfrog:hub:')) return null;
+      const omit = (x && Array.isArray(x.omit) ? x.omit : []).slice(0, 20).map((f) => String(f).slice(0, 40));
+      return { key, omit };
+    }).filter(Boolean);
+  }
+
   document.addEventListener(EV + 'register', (e) => {
     const m = parseDetail(e);
     if (!m || typeof m.id !== 'string' || !m.id) return;
@@ -451,6 +463,7 @@
       pageName: String(m.pageName || '').slice(0, 40),
       icon: String(m.icon || '').slice(0, 20),
       iconPath: safePath(m.iconPath),
+      storage: cleanStorage(m.storage),
       tabs: (Array.isArray(m.tabs) ? m.tabs : []).slice(0, 8)
         .filter((t) => t && t.id != null)
         .map((t) => ({ id: String(t.id).slice(0, 30), label: String(t.label || t.id).slice(0, 30) }))
@@ -619,6 +632,7 @@
       #${NS}-modal .${NS}-row.set>.ctl{display:flex;gap:8px;align-items:center;flex:none;margin-left:auto}
       #${NS}-modal .${NS}-list{display:flex;flex-direction:column;gap:6px}
       #${NS}-modal .${NS}-in{flex:1 1 180px;min-width:0;height:34px;background:#111;color:#eee;border:1px solid #555;border-radius:5px;padding:0 10px;font:13px monospace}
+      #${NS}-modal .${NS}-ta{width:100%;box-sizing:border-box;min-height:70px;background:#111;color:#eee;border:1px solid #555;border-radius:5px;padding:6px 8px;font:11px monospace;resize:vertical}
       #${NS}-modal .${NS}-sel{height:32px;background:#111;color:#eee;border:1px solid #555;border-radius:5px;padding:0 8px;font-size:13px;max-width:100%}
       #${NS}-modal input[type=checkbox]{width:20px;height:20px;accent-color:var(--ffh-accent);cursor:pointer}
       #${NS}-modal .${NS}-btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;background:#333;color:#eee;border:1px solid #555;border-radius:5px;cursor:pointer;font-size:12px;text-decoration:none;white-space:nowrap}
@@ -1232,6 +1246,139 @@
     }
   }
 
+  // ---------- Back up settings (export / import) ----------
+  // Everything stays on this device: export copies text (or saves a file), import reads pasted text (or a
+  // file you pick). Only keys an installed script declared are ever written, and API keys are never included.
+  const BACKUP_TAG = 'fatfrog-lily-pad-settings';
+  const HUB_STORAGE = [{ key: STORE, omit: ['apiKey', 'keyInfo', 'keyError', 'updated'] }];
+  const storageOf = (id) => (id === HUB_ID ? HUB_STORAGE : (seen[id] && seen[id].storage) || []);
+  const parseObj = (t) => { try { const v = JSON.parse(t); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } };
+  function makeBackup() {
+    const out = { [BACKUP_TAG]: 1, made: new Date().toISOString(), scripts: {} };
+    let n = 0;
+    [HUB_ID].concat(Object.keys(seen).filter((id) => id !== HUB_ID)).forEach((id) => {
+      const values = {};
+      storageOf(id).forEach(({ key, omit }) => {
+        let raw = localStorage.getItem(key);
+        if (raw == null) return;
+        if (omit.length) {
+          const o = parseObj(raw);
+          if (!o) return;
+          omit.forEach((f) => delete o[f]);
+          raw = JSON.stringify(o);
+        }
+        values[key] = raw;
+      });
+      if (!Object.keys(values).length) return;
+      out.scripts[id] = { name: id === HUB_ID ? 'Lily Pad' : seen[id].name, version: id === HUB_ID ? VERSION : seen[id].version, values };
+      n++;
+    });
+    return { text: JSON.stringify(out), count: n };
+  }
+  // What an import would change: scripts installed here with something to restore, and the rest (skipped).
+  function readBackup(text) {
+    if (!text || text.length > 2e6) return { error: 'That isn\u2019t a Lily Pad settings backup.' };
+    const b = parseObj(text.trim());
+    if (!b || b[BACKUP_TAG] !== 1 || !b.scripts || typeof b.scripts !== 'object') return { error: 'That isn\u2019t a Lily Pad settings backup.' };
+    const use = [], skip = [];
+    Object.keys(b.scripts).slice(0, 100).forEach((id) => {
+      const e = b.scripts[id] || {};
+      const name = id === HUB_ID ? 'Lily Pad' : (seen[id] && seen[id].name) || String(e.name || id).slice(0, 80);
+      const decl = id === HUB_ID || seen[id] ? storageOf(id) : [];
+      const values = {};
+      decl.forEach(({ key, omit }) => {
+        const v = e.values && e.values[key];
+        if (typeof v !== 'string' || v.length > 5e5) return;
+        if (omit.length) {
+          const o = parseObj(v);
+          if (!o) return;
+          omit.forEach((f) => delete o[f]);
+          values[key] = { obj: o, omit };
+        } else values[key] = { raw: v };
+      });
+      if (Object.keys(values).length) use.push({ id, name, values });
+      else skip.push(name);
+    });
+    return { use, skip, made: String(b.made || '').slice(0, 10) };
+  }
+  function restoreBackup(plan) {
+    plan.use.forEach(({ values }) => Object.keys(values).forEach((key) => {
+      const v = values[key];
+      if (v.raw != null) { localStorage.setItem(key, v.raw); return; }
+      // Fields that are never restored (e.g. an own API key) keep their current value on this device.
+      const cur = parseObj(localStorage.getItem(key)) || {};
+      v.omit.forEach((f) => { if (f in cur) v.obj[f] = cur[f]; });
+      localStorage.setItem(key, JSON.stringify(v.obj));
+    }));
+    state = Object.assign({}, DEFAULTS, readJSON(STORE, {}));
+  }
+  let bkOpen = false, bkText = ''; // kept when the window redraws (e.g. a script starts up)
+  function backupHTML() {
+    return `<details class="${NS}-sec ${NS}-terms" id="${NS}-backup"${bkOpen ? ' open' : ''}>
+        <summary class="${NS}-h">Back up settings</summary>
+        <div class="${NS}-muted">Copy the settings of Lily Pad and every Fat Frog script installed here, to paste on another device or keep safe. API keys are never included.</div>
+        <div class="${NS}-row"><button class="${NS}-btn primary" data-act="bk-copy">Copy settings</button><button class="${NS}-btn" data-act="bk-save">Save as file</button></div>
+        <textarea class="${NS}-ta" id="${NS}-bk-text" rows="4" spellcheck="false" placeholder="Paste a settings backup here to restore it">${esc(bkText)}</textarea>
+        <div class="${NS}-row"><button class="${NS}-btn" data-act="bk-check">Restore pasted settings</button><button class="${NS}-btn" data-act="bk-file">Restore from file</button><input type="file" id="${NS}-bk-file" accept=".json,.txt,application/json,text/plain" hidden></div>
+        <div class="${NS}-status" id="${NS}-bk-status"></div>
+        <div id="${NS}-bk-plan"></div>
+      </details>`;
+  }
+  function wireBackup(m) {
+    const ta = m.querySelector('#' + NS + '-bk-text');
+    const st = m.querySelector('#' + NS + '-bk-status');
+    const planBox = m.querySelector('#' + NS + '-bk-plan');
+    const sec = m.querySelector('#' + NS + '-backup');
+    sec.addEventListener('toggle', () => { bkOpen = sec.open; });
+    ta.addEventListener('input', () => { bkText = ta.value; });
+    const say = (t, cls) => { st.className = `${NS}-status${cls ? ' ' + cls : ''}`; st.textContent = t; };
+    m.querySelector('[data-act="bk-copy"]').addEventListener('click', () => {
+      const { text, count } = makeBackup();
+      ta.value = bkText = text;
+      planBox.innerHTML = '';
+      const done = () => say(`Copied the settings of ${count} script${count === 1 ? '' : 's'}. Paste them into Lily Pad on your other device.`, 'ok');
+      const manual = () => { ta.focus(); ta.select(); say('Copy the text in the box (it\u2019s selected).'); };
+      try { navigator.clipboard.writeText(text).then(done, manual); } catch (e) { manual(); }
+    });
+    m.querySelector('[data-act="bk-save"]').addEventListener('click', () => {
+      const { text, count } = makeBackup();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.download = 'fat-frog-settings-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      say(`Saved the settings of ${count} script${count === 1 ? '' : 's'}. If nothing downloaded (Torn PDA), use Copy settings instead.`, 'ok');
+    });
+    const check = (text) => {
+      const plan = readBackup(text);
+      if (plan.error) { planBox.innerHTML = ''; say(plan.error, 'err'); return; }
+      if (!plan.use.length) { planBox.innerHTML = ''; say('None of the scripts in this backup are installed here.', 'err'); return; }
+      say('');
+      planBox.innerHTML = `<div class="${NS}-need warn"><div><b>Replace the settings of:</b> ${plan.use.map((x) => esc(x.name)).join(', ')}</div>
+        ${plan.skip.length ? `<div class="${NS}-muted">Not installed here, skipped: ${plan.skip.map(esc).join(', ')}</div>` : ''}
+        <div class="${NS}-muted">${plan.made ? 'Backup from ' + esc(plan.made) + '. ' : ''}Your API keys here are kept.</div>
+        <div class="${NS}-row"><button class="${NS}-btn primary" data-act="bk-go">Replace settings</button><button class="${NS}-btn" data-act="bk-cancel">Cancel</button></div></div>`;
+      planBox.querySelector('[data-act="bk-cancel"]').addEventListener('click', () => { planBox.innerHTML = ''; });
+      planBox.querySelector('[data-act="bk-go"]').addEventListener('click', () => {
+        restoreBackup(plan);
+        bkText = ''; ta.value = '';
+        planBox.innerHTML = `<div class="${NS}-need"><div><b>Settings restored.</b> Reload so your scripts use them.</div>
+          <div class="${NS}-row"><button class="${NS}-btn primary" data-reload>Reload</button></div></div>`;
+      });
+    };
+    m.querySelector('[data-act="bk-check"]').addEventListener('click', () => check(ta.value));
+    const file = m.querySelector('#' + NS + '-bk-file');
+    m.querySelector('[data-act="bk-file"]').addEventListener('click', () => file.click());
+    file.addEventListener('change', () => {
+      const f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      if (f.size > 2e6) { say('That file is too big to be a settings backup.', 'err'); return; }
+      f.text().then((t) => { ta.value = bkText = t; check(t); }, () => say('That file couldn\u2019t be read.', 'err'));
+    });
+  }
+
   function renderModal() {
     const m = document.getElementById(NS + '-modal');
     if (!m) return;
@@ -1279,6 +1426,8 @@
         <div class="${NS}-muted" id="${NS}-updstatus">${updateStatusText()}</div>
       </div>
 
+      ${backupHTML()}
+
       <details class="${NS}-sec ${NS}-terms" id="${NS}-terms"${activeKey() ? '' : ' open'}>
         <summary class="${NS}-h">Terms of Service</summary>
         <div class="${NS}-tos">
@@ -1291,6 +1440,7 @@
         <div class="${NS}-muted">Update check: every 6 hours Lily Pad downloads a public list of the latest Fat Frog versions from GitHub, and a script's description and screenshots when you open its Details page. Nothing about you or your key is sent. <a href="${GITHUB_PRIVACY}" target="_blank" rel="noopener">GitHub privacy statement</a>. Private scripts' updates come from the separate Fat Frog Private Scripts helper, if you have it; Lily Pad itself never contacts Greasyfork. You can turn this off in Universal settings.</div>
       </details>`;
     wireModal(m);
+    wireBackup(m);
     renderScripts();
   }
 

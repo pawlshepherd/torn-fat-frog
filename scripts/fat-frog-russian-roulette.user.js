@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Russian Roulette
 // @namespace    fatfrog.torn.russian-roulette
-// @version      0.9.4
+// @version      0.9.5
 // @description  Russian Roulette helper: today's profit or loss in place of the page title (from the page, or exactly from your Torn logs with an optional key), countdowns on lobby matches, your bet filled with all your cash, the confirm button under your finger, and optional hiding of Acts of Courage.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=russianRoulette*
@@ -13,7 +13,7 @@
 // @fatfrog-id   russian-roulette
 // @fatfrog-icon M40 77a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM60 67h0M68.7 72h0M68.7 82h0M60 87h0M51.3 82h0M51.3 72h0
 // @fatfrog-summary Daily profit/loss, match countdowns, all-cash bet and confirm button helper (optional key)
-// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
+// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
 // @fatfrog-page            Russian Roulette | https://www.torn.com/page.php?sid=russianRoulette
 // @fatfrog-key             custom optional
 // @fatfrog-key-why         Reads your Russian Roulette win and loss log entries to work out today's exact profit or loss, including games played on other devices
@@ -123,6 +123,9 @@
    *     audience: '39th Family',                   // who a faction-only script is for (shown in the hub)
    *     pageUrl: 'https://www.torn.com/hospitalview.php', // a Torn page where the script runs; the hub links to it
    *     pageName: 'Hospital',                      //   when its settings are opened somewhere it isn't running
+   *     storage: ['fatfrog:bust:settings',         // saved settings Lily Pad can back up and restore (localStorage keys).
+   *       { key: 'fatfrog:x:v1', omit: ['apiKey'] }], //   Leave out keys and caches; omit = fields inside a saved object that
+   *                                                //   are never exported or overwritten (e.g. an own API key)
    *     details: {                                 // the exact same facts as the script's @fatfrog-* header lines
    *       pages: [{ name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' }], // or [{ name: 'Everywhere' }]
    *       key: { level: 'minimal', optional: false, why: 'Reads your life and medical cooldown', selections: ['user.bars'] },
@@ -378,6 +381,7 @@
       visibility: meta.visibility || 'public', audience: meta.audience || '',
       tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
       hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
+      storage: Array.isArray(meta.storage) ? meta.storage : [],
       siteWide: !!meta.siteWide,
       pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
     }) }));
@@ -557,7 +561,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-23a';
+    const CLIENT_STAMP = '2026-12-23b';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -644,7 +648,7 @@
   const hub = FatFrogHubClient({
     id: 'russian-roulette',
     name: 'Fat Frog Russian Roulette',
-    version: '0.9.4',
+    version: '0.9.5',
     access: 'full',
     selections: { user: ['log'] },
     keyOptional: true,
@@ -653,6 +657,8 @@
     reason: 'Reads your Russian Roulette win and loss log entries to work out today\'s exact profit or loss, including games played on other devices',
     iconPath: 'M40 77a20 20 0 1 0 40 0a20 20 0 1 0 -40 0ZM60 67h0M68.7 72h0M68.7 82h0M60 87h0M51.3 82h0M51.3 72h0',
     visibility: 'public',
+    // Saved settings Lily Pad can back up and restore (no keys or caches).
+    storage: [{ key: 'fatfrog:russian-roulette:v1', omit: ['apiKey', 'keyUse', 'day', 'profit'] }],
     pageUrl: 'https://www.torn.com/page.php?sid=russianRoulette',
     pageName: 'Russian Roulette',
     // Word for word the @fatfrog-page / -key* / -tos-* header lines (Lily Pad's Details tab reads

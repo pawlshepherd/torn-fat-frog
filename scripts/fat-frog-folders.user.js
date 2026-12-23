@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Folders
 // @namespace    fatfrog.torn.fat-frog-folders
-// @version      0.9.3
+// @version      0.9.4
 // @author       pawl [1821105], with claude.ai
 // @description  Groups the mobile "Topbar (legacy)" menu buttons into labelled folders, adds custom Torn links, set up from a folder or button's own long-press menu (shown in Lily Pad if installed, or on the General settings page if not). Uses Torn's own buttons, so badges and alerts keep working. Connects to Lily Pad. No network requests.
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   folders
 // @fatfrog-icon folders
 // @fatfrog-summary Groups the mobile menu into folders
-// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
+// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
 // @fatfrog-page            Everywhere
 // @fatfrog-key             none
 // @fatfrog-tos-storage     Only locally (your folders, links and layout choices, in this browser)
@@ -39,7 +39,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.9.3';
+  const VERSION = '0.9.4';
   const CFG_KEY = 'tmbg-config-v1';
   const KNOWN_KEY = 'tmbg-known-v1';
   const SCROLL_KEY = 'tmbg-scroll';
@@ -1736,6 +1736,9 @@
    *     audience: '39th Family',                   // who a faction-only script is for (shown in the hub)
    *     pageUrl: 'https://www.torn.com/hospitalview.php', // a Torn page where the script runs; the hub links to it
    *     pageName: 'Hospital',                      //   when its settings are opened somewhere it isn't running
+   *     storage: ['fatfrog:bust:settings',         // saved settings Lily Pad can back up and restore (localStorage keys).
+   *       { key: 'fatfrog:x:v1', omit: ['apiKey'] }], //   Leave out keys and caches; omit = fields inside a saved object that
+   *                                                //   are never exported or overwritten (e.g. an own API key)
    *     details: {                                 // the exact same facts as the script's @fatfrog-* header lines
    *       pages: [{ name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' }], // or [{ name: 'Everywhere' }]
    *       key: { level: 'minimal', optional: false, why: 'Reads your life and medical cooldown', selections: ['user.bars'] },
@@ -1991,6 +1994,7 @@
       visibility: meta.visibility || 'public', audience: meta.audience || '',
       tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
       hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
+      storage: Array.isArray(meta.storage) ? meta.storage : [],
       siteWide: !!meta.siteWide,
       pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
     }) }));
@@ -2170,7 +2174,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-23a';
+    const CLIENT_STAMP = '2026-12-23b';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -2262,12 +2266,14 @@
   const hub = FatFrogHubClient({
     id: 'folders',
     name: 'Fat Frog Folders',
-    version: '0.9.3',
+    version: '0.9.4',
     access: '',
     reason: "Doesn't use an API key; works only from the page you're viewing",
     hasOwnKey: false,
     icon: 'folders',
     visibility: 'public',
+    // Saved settings Lily Pad can back up and restore (no keys or caches).
+    storage: ['tmbg-config-v1'],
     // Same facts as the @fatfrog-* header lines above, word for word - shown in the standalone
     // settings view via hub.detailsHtml() (see renderSettingsInto), and read by Lily Pad's own
     // Details tab from the header itself. If one changes, change both.

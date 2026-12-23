@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Medical
 // @namespace    fatfrog.torn.medical
-// @version      0.2.6
+// @version      0.2.7
 // @description  A Medical bar on the Items and Faction Armoury pages: one press uses the next medical item for a Full Heal or a Med Out, choosing the mix that costs the least medical cooldown. Needs a Minimal API key (perks, cooldowns, life, status, inventory).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/item.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   medical
 // @fatfrog-icon M50 60H70V72H82V88H70V100H50V88H38V72H50Z
 // @fatfrog-summary Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown
-// @fatfrog-notes Never uses Torn PDA's own key any more, so PDA doesn't ask for one on install. On PDA, add your key in Lily Pad (or this script's settings).
+// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
 // @fatfrog-page            Items | https://www.torn.com/item.php
 // @fatfrog-page            Faction Armoury | https://www.torn.com/factions.php?step=your#/tab=armoury
 // @fatfrog-key             minimal
@@ -57,7 +57,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.2.6'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.2.7'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:medical:settings';
     const CACHE_KEY = 'fatfrog:medical:cache';
     const OWN_KEY = 'fatfrog:medical:own-key';
@@ -139,6 +139,9 @@
      *     audience: '39th Family',                   // who a faction-only script is for (shown in the hub)
      *     pageUrl: 'https://www.torn.com/hospitalview.php', // a Torn page where the script runs; the hub links to it
      *     pageName: 'Hospital',                      //   when its settings are opened somewhere it isn't running
+     *     storage: ['fatfrog:bust:settings',         // saved settings Lily Pad can back up and restore (localStorage keys).
+     *       { key: 'fatfrog:x:v1', omit: ['apiKey'] }], //   Leave out keys and caches; omit = fields inside a saved object that
+     *                                                //   are never exported or overwritten (e.g. an own API key)
      *     details: {                                 // the exact same facts as the script's @fatfrog-* header lines
      *       pages: [{ name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' }], // or [{ name: 'Everywhere' }]
      *       key: { level: 'minimal', optional: false, why: 'Reads your life and medical cooldown', selections: ['user.bars'] },
@@ -394,6 +397,7 @@
         visibility: meta.visibility || 'public', audience: meta.audience || '',
         tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
         hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
+        storage: Array.isArray(meta.storage) ? meta.storage : [],
         siteWide: !!meta.siteWide,
         pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
       }) }));
@@ -573,7 +577,7 @@
         else openPanel();
       };
       // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-      const CLIENT_STAMP = '2026-12-23a';
+      const CLIENT_STAMP = '2026-12-23b';
       // Several scripts can carry different copies of this client. The newest copy wins: it replaces
       // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
       // leave the page with a broken button.
@@ -661,13 +665,15 @@
     const hub = FatFrogHubClient({
         id: 'medical',
         name: 'Fat Frog Medical',
-        version: '0.2.6',
+        version: '0.2.7',
         access: 'minimal',
         selections: { user: ['perks', 'cooldowns', 'bars', 'profile', 'inventory'] },
         reason: 'Reads your medical items, effectiveness and life regeneration perks, life, hospital time and medical cooldown', // same words as @fatfrog-key-why
         hasOwnKey: false, // with the hub, always the hub's shared key
         iconPath: ICON,
         visibility: 'public',
+        // Saved settings Lily Pad can back up and restore (no keys or caches).
+        storage: ['fatfrog:medical:settings'],
         pageUrl: 'https://www.torn.com/item.php',
         pageName: 'Items',
         // Word for word the same as the @fatfrog-page / -key… / -tos-… header lines (Lily Pad's Details

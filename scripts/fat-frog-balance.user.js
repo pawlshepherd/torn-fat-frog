@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Balance
 // @namespace    fatfrog.torn.balance
-// @version      0.9.2
+// @version      0.9.3
 // @description  Buy and sell stocks by cash amount, and money boxes (trade, PI vault, company vault) that fill themselves to the max, with your own quick buttons. No API key, no network requests.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/page.php?sid=stocks*
@@ -16,7 +16,7 @@
 // @fatfrog-id   balance
 // @fatfrog-icon M60 56V98M44 98H76M30 64H90M30 64L22 82H38ZM90 64L82 82H98Z
 // @fatfrog-summary Stock buy/sell by cash amount; trade, PI vault and company vault money boxes auto-filled to max, with custom buttons
-// @fatfrog-notes No longer makes Torn PDA ask for an API key when you install it. Nothing else changes.
+// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
 // @fatfrog-page Trade | https://www.torn.com/trade.php
 // @fatfrog-page Stock market | https://www.torn.com/page.php?sid=stocks
 // @fatfrog-page PI vault | https://www.torn.com/properties.php#/p=options&tab=vault
@@ -84,6 +84,9 @@
    *     audience: '39th Family',                   // who a faction-only script is for (shown in the hub)
    *     pageUrl: 'https://www.torn.com/hospitalview.php', // a Torn page where the script runs; the hub links to it
    *     pageName: 'Hospital',                      //   when its settings are opened somewhere it isn't running
+   *     storage: ['fatfrog:bust:settings',         // saved settings Lily Pad can back up and restore (localStorage keys).
+   *       { key: 'fatfrog:x:v1', omit: ['apiKey'] }], //   Leave out keys and caches; omit = fields inside a saved object that
+   *                                                //   are never exported or overwritten (e.g. an own API key)
    *     details: {                                 // the exact same facts as the script's @fatfrog-* header lines
    *       pages: [{ name: 'Hospital', url: 'https://www.torn.com/hospitalview.php' }], // or [{ name: 'Everywhere' }]
    *       key: { level: 'minimal', optional: false, why: 'Reads your life and medical cooldown', selections: ['user.bars'] },
@@ -339,6 +342,7 @@
       visibility: meta.visibility || 'public', audience: meta.audience || '',
       tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
       hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
+      storage: Array.isArray(meta.storage) ? meta.storage : [],
       siteWide: !!meta.siteWide,
       pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
     }) }));
@@ -518,7 +522,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-23a';
+    const CLIENT_STAMP = '2026-12-23b';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -1321,11 +1325,13 @@
   const hub = FatFrogHubClient({
     id: 'balance',
     name: 'Fat Frog Balance',
-    version: '0.9.2',
+    version: '0.9.3',
     access: '',
     hasOwnKey: false,
     iconPath: 'M60 56V98M44 98H76M30 64H90M30 64L22 82H38ZM90 64L82 82H98Z',
     visibility: 'public',
+    // Saved settings Lily Pad can back up and restore (no keys or caches).
+    storage: ['fatfrog:balance:v1'],
     pageUrl: 'https://www.torn.com/trade.php',
     pageName: 'Trade',
     // The same facts as the @fatfrog-page / @fatfrog-key / @fatfrog-tos-* header lines, word for word.
