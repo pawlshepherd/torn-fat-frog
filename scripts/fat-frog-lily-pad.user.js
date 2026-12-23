@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.3
+// @version      0.14.4
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes No longer uses Torn PDA's own key, so PDA no longer asks for one on install. PDA players: paste your key into Lily Pad once.
+// @fatfrog-notes Scripts that run everywhere (Folders, Media, Panic, Status) now get a Reload button on the yellow Updating and Installing bars, so one tap finishes the update.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.3';
+  const VERSION = '0.14.4';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -978,8 +978,9 @@
     ov.innerHTML = `<div id="${NS}-modal" role="dialog" aria-label="Lily Pad"></div>`;
     ov.addEventListener('click', (e) => {
       if (e.target === ov) { closeModal(); return; }
-      const t = e.target.closest ? e.target.closest('[data-upd],[data-upd-later],[data-notes-tab],[data-notes-unfold]') : null;
+      const t = e.target.closest ? e.target.closest('[data-upd],[data-upd-later],[data-notes-tab],[data-notes-unfold],[data-reload]') : null;
       if (!t) return;
+      if (t.hasAttribute('data-reload')) { location.reload(); return; } // your tap: one page load
       if (t.hasAttribute('data-notes-unfold')) { const box = t.closest('.' + NS + '-notes'); box.querySelector('.s').hidden = true; box.querySelector('.f').hidden = false; return; }
       if (t.dataset.notesTab) { openPage(t.dataset.notesTab, DETAILS_TAB); return; }
       const redraw = () => { if (page) renderPage(); else renderModal(); };
@@ -1064,8 +1065,11 @@
     const cls = `${NS}-supd${where ? ' ' + where : ''}`;
     const to = updatingTo(s);
     if (to) {
-      const go = s.pageUrl && !live.has(s.id) ? `<a class="${NS}-btn sm primary" href="${esc(s.pageUrl)}">Go to ${esc(s.pageName || 'its page')}</a>` : '';
-      const how = live.has(s.id) ? 'Reload this page to finish.' : s.pageUrl ? `Visit ${esc(s.pageName || 'its page')} to finish.` : 'Reload Torn to finish.';
+      // Running here, site-wide, or no page to visit: a Reload button (one tap, one page load). Otherwise Go to.
+      const reload = live.has(s.id) || s.siteWide || !s.pageUrl;
+      const go = reload ? `<button class="${NS}-btn sm primary" data-reload>Reload</button>`
+        : `<a class="${NS}-btn sm primary" href="${esc(s.pageUrl)}">Go to ${esc(s.pageName || 'its page')}</a>`;
+      const how = reload ? 'Reload this page to finish.' : `Visit ${esc(s.pageName || 'its page')} to finish.`;
       return `<div class="${cls} wait"><div class="txt"><b>Updating to v${esc(to)}</b><div>${how} Lily Pad sees the new version once it runs.</div></div>
         <span class="${NS}-row">${go}<button class="${NS}-btn sm" data-upd-later="${esc(s.id)}">Update cancelled</button></span></div>`;
     }
@@ -1449,8 +1453,8 @@
         ${frogIcon(x, 34)}
         <div class="n"><div><b>${esc(x.name)}</b> <span class="${NS}-muted">v${esc(x.version)}</span></div>
           <div class="tags" style="margin-top:4px"><span class="${NS}-tag unk">Installing</span></div>
-          <div class="${NS}-muted">${pg ? `Visit ${esc(pg.name)} to finish: it appears here once it runs.` : 'Reload Torn to finish: it appears here once it runs.'}</div></div>
-        <span class="${NS}-row">${pg ? `<a class="${NS}-btn sm primary" href="${esc(pg.url)}">Go to ${esc(pg.name)}</a>` : ''}<button class="${NS}-btn sm" data-unpend="${esc(x.id)}">Install cancelled</button></span>
+          <div class="${NS}-muted">${pg ? `Visit ${esc(pg.name)} to finish: it appears here once it runs.` : 'Reload this page to finish: it appears here once it runs.'}</div></div>
+        <span class="${NS}-row">${pg ? `<a class="${NS}-btn sm primary" href="${esc(pg.url)}">Go to ${esc(pg.name)}</a>` : `<button class="${NS}-btn sm primary" data-reload>Reload</button>`}<button class="${NS}-btn sm" data-unpend="${esc(x.id)}">Install cancelled</button></span>
       </div>`;
     }).join('');
     // Key problems first, then updates, then the rest, each group by name.
