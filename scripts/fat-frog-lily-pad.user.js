@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.4
+// @version      0.14.5
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Scripts that run everywhere (Folders, Media, Panic, Status) now get a Reload button on the yellow Updating and Installing bars, so one tap finishes the update.
+// @fatfrog-notes Lily Pad's own update bar now turns yellow after you press Update, with Reload and Update cancelled buttons, like the other scripts.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.4';
+  const VERSION = '0.14.5';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -175,7 +175,7 @@
   Object.keys(updating).forEach((id) => { const u = updating[id]; if (!u || !(Date.now() - u.t < 7 * 864e5)) delete updating[id]; });
   const updatingTo = (s) => { const u = updating[s.id]; return u && cmpVer(u.v, s.version) > 0 ? u.v : ''; };
   function markUpdating(id) {
-    const s = seen[id]; const u = s && updateFor(id, s.version);
+    const s = id === HUB_ID ? { version: VERSION } : seen[id]; const u = s && updateFor(id, s.version);
     if (!u) return;
     updating[id] = { v: u.version, t: Date.now() }; writeJSON(UPDATING, updating); updateAlert();
   }
@@ -405,7 +405,7 @@
     return l && current && cmpVer(l.version, current) > 0 ? l : null;
   }
   function updatesCount() {
-    let n = updateFor(HUB_ID, VERSION) ? 1 : 0;
+    let n = updateFor(HUB_ID, VERSION) && !updatingTo({ id: HUB_ID, version: VERSION }) ? 1 : 0;
     Object.values(seen).forEach((s) => { if (updateFor(s.id, s.version) && !updatingTo(s)) n++; });
     return n;
   }
@@ -676,6 +676,9 @@
       #${NS}-modal .${NS}-hubupd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#1c3550;border-bottom:1px solid #2b5480}
       #${NS}-modal .${NS}-hubupd .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#a5d8ff}
       #${NS}-modal .${NS}-hubupd .txt b{font-size:13px;color:#fff}
+      #${NS}-modal .${NS}-hubupd.wait{background:#2e2717;border-bottom-color:#5c4a1c}
+      #${NS}-modal .${NS}-hubupd.wait .txt{color:#ffe8b3}
+      #${NS}-modal .${NS}-hubupd>.${NS}-row{flex-direction:column;align-items:stretch;flex:none}
       #${NS}-modal .${NS}-btn.primary.blue{background:#1c7ed6;border-color:#1c7ed6;color:#fff;flex:none}
       #${NS}-modal .${NS}-supd{flex:1 0 100%;display:flex;align-items:center;gap:10px;margin:2px -10px -10px;padding:8px 10px;background:#1c3550;border-top:1px solid #2b5480;border-radius:0 0 5px 5px}
       #${NS}-modal .${NS}-supd.foot{margin:0;border:1px solid #2b5480;border-radius:6px}
@@ -1052,8 +1055,13 @@
   function hubUpdateHTML() {
     const u = updateFor(HUB_ID, VERSION);
     if (!u) return '';
+    // After Update is pressed: yellow "Updating" with Reload (Lily Pad runs on every page) and Update cancelled,
+    // until the new version runs.
+    const to = updatingTo({ id: HUB_ID, version: VERSION });
+    if (to) return `<div class="${NS}-hubupd wait"><div class="txt"><b>Updating Lily Pad to v${esc(to)}</b><div>Reload this page to finish. The bar goes once the new version runs.</div></div>
+      <span class="${NS}-row"><button class="${NS}-btn sm primary" data-reload>Reload</button><button class="${NS}-btn sm" data-upd-later="${HUB_ID}">Update cancelled</button></span></div>`;
     return `<div class="${NS}-hubupd"><div class="txt"><b>Lily Pad v${esc(u.version)} is ready</b>${notesHTML(u.notes)}</div>
-      ${u.install ? `<a class="${NS}-btn primary blue" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
+      ${u.install ? `<a class="${NS}-btn primary blue" data-upd="${HUB_ID}" href="${esc(u.install)}" target="_blank" rel="noopener">Update</a>` : ''}</div>`;
   }
   // A script with a newer version: a blue strip across the bottom of its row in Your scripts, like Lily Pad's
   // own update bar, with what's new (the new version's @fatfrog-notes) and an Update button.

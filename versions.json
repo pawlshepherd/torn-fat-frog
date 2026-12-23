@@ -3,9 +3,9 @@
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.14.4",
+      "version": "0.14.5",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "Scripts that run everywhere (Folders, Media, Panic, Status) now get a Reload button on the yellow Updating and Installing bars, so one tap finishes the update.",
+      "notes": "Lily Pad's own update bar now turns yellow after you press Update, with Reload and Update cancelled buttons, like the other scripts.",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",
