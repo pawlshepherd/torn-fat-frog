@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
@@ -125,6 +125,44 @@
         },
         "sites": [],
         "details": "details/bust.md"
+      }
+    },
+    "crimes": {
+      "name": "Fat Frog Crimes",
+      "version": "0.4.1",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-crimes.user.js",
+      "notes": "First test version: a daily crime list with one button on the hub, and one-button Search for Cash, Bootlegging and Disposal. Other crimes just count your progress so far.",
+      "description": "Takes you through your daily crimes, with one-button Search for Cash, Bootlegging and Disposal",
+      "visibility": "public",
+      "iconPath": "M42 58H78L94 73L60 98L26 73ZM26 73H94M49 73L60 98L71 73",
+      "about": {
+        "pages": [
+          {
+            "name": "Crimes",
+            "url": "https://www.torn.com/page.php?sid=crimes"
+          }
+        ],
+        "key": {
+          "level": "minimal",
+          "optional": true,
+          "why": "Checks which crime honors, medals and uniques you already have, and whether you own the items they need",
+          "selections": [
+            "user.honors",
+            "user.medals",
+            "user.crimes",
+            "user.inventory",
+            "torn.items"
+          ]
+        },
+        "tos": {
+          "storage": "Only locally (your settings, today's crime progress, and your crime honors, medals, uniques and whether you own the items they need, on this device)",
+          "sharing": "Nobody",
+          "purpose": "Competitive advantage (finishing your daily crimes faster)",
+          "key": "Stored / Used only for automation (uses your Lily Pad key; without Lily Pad, your own key is kept on this device)",
+          "level": "Minimal (optional; user.honors, user.medals, user.crimes, user.inventory, torn.items)"
+        },
+        "sites": [],
+        "details": "details/crimes.md"
       }
     },
     "fat-frog-filters": {

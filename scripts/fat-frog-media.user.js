@@ -531,7 +531,7 @@
       'color:inherit !important;opacity:.85 !important;cursor:pointer !important;text-decoration:none !important;' +
       'line-height:0 !important;float:none !important;background:none !important;border:0 !important';
     // The name of the Torn page you're on (e.g. "Hospital"), for the shared pop-up's heading.
-    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title');
+    const titleHost = () => document.querySelector('div[class^="titleContainer"], div[class*=" titleContainer"], .content-title, .crimes-app-header');
     const heading = () => { const host = titleHost(); return host ? host.querySelector('h4, h1, h2') : null; };
     const pageTitle = () => {
       const el = (heading() || titleHost() || document.createElement('i')).cloneNode(true);
@@ -547,7 +547,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-10c';
+    const CLIENT_STAMP = '2026-12-22a';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
