@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Panic
 // @namespace    fatfrog.torn.panic
-// @version      0.9.3
+// @version      0.9.4
 // @description  One-click cash deposit to Ghost Trade / Faction / Company / Private Island vaults, with an attack-aware full-screen panic catcher (configurable thresholds), a collapsible edge-docked control cluster and an optional desktop keybind. Settings live in Lily Pad (the Fat Frog hub) if installed, or this script's own pop-up. All actions are user-initiated; no non-API network requests are ever made by this script, and it never uses an API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   panic
 // @fatfrog-icon M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100
 // @fatfrog-summary One-click cash deposits and an attack-aware panic button
-// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
+// @fatfrog-notes Quieter on the page: Panic's button no longer rewrites itself when nothing has changed, and a second copy of Panic loaded on the same page stands down.
 // @fatfrog-page Everywhere
 // @fatfrog-key none
 // @fatfrog-tos-storage Only locally (your settings and Ghost trade ID, in this browser)
@@ -38,6 +38,10 @@
 
 (function () {
     'use strict';
+
+    // Run once per page: if this script is loaded twice, the second copy stands down.
+    if (document.documentElement.dataset.fatfrogPanicLoaded) return;
+    document.documentElement.dataset.fatfrogPanicLoaded = '1';
 
     // ------------------------------------------------------------------
     // SETTINGS (persisted, user-editable via the gear icon)
@@ -1075,11 +1079,14 @@
         else if (target === 'COMPANY') { icon = '\uD83C\uDFE2'; title = 'Company Vault'; }
         else if (target === 'PROPERTY') { icon = '\uD83C\uDFDD\uFE0F'; title = 'Private Island Vault'; }
 
-        RUNTIME.els.depositBtn.textContent = icon;
-        RUNTIME.els.depositBtn.setAttribute('aria-label', title);
+        // Only write what actually differs: replacing a button's text counts as a page change, which
+        // wakes every other script's page watcher even when nothing is different.
+        if (RUNTIME.els.depositBtn.textContent !== icon) RUNTIME.els.depositBtn.textContent = icon;
+        if (RUNTIME.els.depositBtn.getAttribute('aria-label') !== title) RUNTIME.els.depositBtn.setAttribute('aria-label', title);
         RUNTIME.els.clearGhostBtn.style.display = RUNTIME.ghostId ? 'flex' : 'none';
         syncPanicToggleLabel(isUnderAttack() && RUNTIME.cash >= SETTINGS.attackThreshold);
-        RUNTIME.els.panicToggle.setAttribute('aria-label', `Panic mode (threshold-based): ${SETTINGS.panicMasterEnabled ? 'ON' : 'OFF'}. Attack override is always active regardless of this toggle.`);
+        const toggleLabel = `Panic mode (threshold-based): ${SETTINGS.panicMasterEnabled ? 'ON' : 'OFF'}. Attack override is always active regardless of this toggle.`;
+        if (RUNTIME.els.panicToggle.getAttribute('aria-label') !== toggleLabel) RUNTIME.els.panicToggle.setAttribute('aria-label', toggleLabel);
         applyClusterPosition();
         syncClusterOpacity();
     }
@@ -1788,7 +1795,7 @@
     const hub = FatFrogHubClient({
         id: 'panic',
         name: 'Fat Frog Panic',
-        version: '0.9.3',
+        version: '0.9.4',
         access: '',
         reason: "Doesn't use an API key; deposits cash with the buttons already on the page you're viewing",
         hasOwnKey: false,

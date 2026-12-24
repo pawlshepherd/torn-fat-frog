@@ -293,9 +293,9 @@
     },
     "panic": {
       "name": "Fat Frog Panic",
-      "version": "0.9.3",
+      "version": "0.9.4",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-panic.user.js",
-      "notes": "Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.",
+      "notes": "Quieter on the page: Panic's button no longer rewrites itself when nothing has changed, and a second copy of Panic loaded on the same page stands down.",
       "description": "One-click cash deposits and an attack-aware panic button",
       "visibility": "public",
       "iconPath": "M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100",
