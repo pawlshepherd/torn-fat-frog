@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.14.6",
+      "version": "0.14.7",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "New: Back up settings. Copy the settings of Lily Pad and all your Fat Frog scripts (never your API keys) and restore them on another device, by pasting or from a file.",
+      "notes": "Back up settings no longer offers Save as file or Restore from file in app browsers like Ultimata and Torn PDA, where saving could crash the app. Use Copy settings and paste instead.",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",

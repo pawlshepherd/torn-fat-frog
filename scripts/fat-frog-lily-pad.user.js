@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.6
+// @version      0.14.7
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes New: Back up settings. Copy the settings of Lily Pad and all your Fat Frog scripts (never your API keys) and restore them on another device, by pasting or from a file.
+// @fatfrog-notes Back up settings no longer offers Save as file or Restore from file in app browsers like Ultimata and Torn PDA, where saving could crash the app. Use Copy settings and paste instead.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.6';
+  const VERSION = '0.14.7';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -1312,14 +1312,20 @@
     }));
     state = Object.assign({}, DEFAULTS, readJSON(STORE, {}));
   }
+  // In-app browsers (Ultimata, Torn PDA and other apps' built-in web views) can crash on a file made in the
+  // page, so Save as file is only offered in ordinary browsers. Copy works everywhere.
+  const inAppBrowser = () => {
+    const ua = navigator.userAgent || '';
+    return /; wv\)/.test(ua) || (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua)) || typeof window.flutter_inappwebview !== 'undefined';
+  };
   let bkOpen = false, bkText = ''; // kept when the window redraws (e.g. a script starts up)
   function backupHTML() {
     return `<details class="${NS}-sec ${NS}-terms" id="${NS}-backup"${bkOpen ? ' open' : ''}>
         <summary class="${NS}-h">Back up settings</summary>
         <div class="${NS}-muted">Copy the settings of Lily Pad and every Fat Frog script installed here, to paste on another device or keep safe. API keys are never included.</div>
-        <div class="${NS}-row"><button class="${NS}-btn primary" data-act="bk-copy">Copy settings</button><button class="${NS}-btn" data-act="bk-save">Save as file</button></div>
+        <div class="${NS}-row"><button class="${NS}-btn primary" data-act="bk-copy">Copy settings</button>${inAppBrowser() ? '' : `<button class="${NS}-btn" data-act="bk-save">Save as file</button>`}</div>
         <textarea class="${NS}-ta" id="${NS}-bk-text" rows="4" spellcheck="false" placeholder="Paste a settings backup here to restore it">${esc(bkText)}</textarea>
-        <div class="${NS}-row"><button class="${NS}-btn" data-act="bk-check">Restore pasted settings</button><button class="${NS}-btn" data-act="bk-file">Restore from file</button><input type="file" id="${NS}-bk-file" accept=".json,.txt,application/json,text/plain" hidden></div>
+        <div class="${NS}-row"><button class="${NS}-btn" data-act="bk-check">Restore pasted settings</button>${inAppBrowser() ? '' : `<button class="${NS}-btn" data-act="bk-file">Restore from file</button>`}<input type="file" id="${NS}-bk-file" accept=".json,.txt,application/json,text/plain" hidden></div>
         <div class="${NS}-status" id="${NS}-bk-status"></div>
         <div id="${NS}-bk-plan"></div>
       </details>`;
@@ -1340,7 +1346,8 @@
       const manual = () => { ta.focus(); ta.select(); say('Copy the text in the box (it\u2019s selected).'); };
       try { navigator.clipboard.writeText(text).then(done, manual); } catch (e) { manual(); }
     });
-    m.querySelector('[data-act="bk-save"]').addEventListener('click', () => {
+    const saveBtn = m.querySelector('[data-act="bk-save"]');
+    if (saveBtn) saveBtn.addEventListener('click', () => {
       const { text, count } = makeBackup();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -1348,7 +1355,7 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      say(`Saved the settings of ${count} script${count === 1 ? '' : 's'}. If nothing downloaded (Torn PDA), use Copy settings instead.`, 'ok');
+      say(`Saved the settings of ${count} script${count === 1 ? '' : 's'}.`, 'ok');
     });
     const check = (text) => {
       const plan = readBackup(text);
@@ -1369,7 +1376,8 @@
     };
     m.querySelector('[data-act="bk-check"]').addEventListener('click', () => check(ta.value));
     const file = m.querySelector('#' + NS + '-bk-file');
-    m.querySelector('[data-act="bk-file"]').addEventListener('click', () => file.click());
+    const fileBtn = m.querySelector('[data-act="bk-file"]');
+    if (fileBtn) fileBtn.addEventListener('click', () => file.click());
     file.addEventListener('change', () => {
       const f = file.files && file.files[0];
       file.value = '';
