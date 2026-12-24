@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.7
+// @version      0.14.8
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Back up settings no longer offers Save as file or Restore from file in app browsers like Ultimata and Torn PDA, where saving could crash the app. Use Copy settings and paste instead.
+// @fatfrog-notes Lighter on the page: the menu frog is only updated when its colour, label or new-script dot actually changes, so it no longer wakes other scripts for nothing.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.7';
+  const VERSION = '0.14.8';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -929,23 +929,27 @@
 
   // Key problem = red, update available = blue. The menu frog itself changes colour, like
   // Torn's own alert buttons.
+  // Called after any change on the page, so it only writes what is actually different: an unchanged write
+  // still counts as a page change and would wake every other script's page watcher.
+  const setAttr = (el, k, v) => { if (v == null) { if (el.hasAttribute(k)) el.removeAttribute(k); } else if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
   function markLauncher() {
     const kind = problems().length ? 'bad' : updatesCount() ? 'update' : '';
     const btn = document.getElementById(BTN_ID);
     if (btn) {
       btn.querySelectorAll('path[data-ffh-glyph]').forEach((p) => {
-        p.style.fill = kind ? `url(#${p.dataset.ffhGlyph}-${kind})` : '';
+        const fill = kind ? `url("#${p.dataset.ffhGlyph}-${kind}")` : '';
+        if (p.style.fill !== fill) p.style.fill = fill;
       });
       const a = btn.querySelector('a');
-      if (a) a.setAttribute('aria-label', kind === 'bad' ? 'Lily Pad needs attention' : kind === 'update' ? 'Fat Frog update available' : 'Lily Pad');
+      if (a) setAttr(a, 'aria-label', kind === 'bad' ? 'Lily Pad needs attention' : kind === 'update' ? 'Fat Frog update available' : 'Lily Pad');
       // For other scripts (e.g. Mobile Menu Folders): data-fatfrog-alert="bad" | "update", absent when fine.
-      if (kind) btn.setAttribute('data-fatfrog-alert', kind); else btn.removeAttribute('data-fatfrog-alert');
+      setAttr(btn, 'data-fatfrog-alert', kind || null);
       // New script released: a small green dot on the frog, alongside any red or blue colouring.
-      const hasNew = state.newScriptDot !== false && newIds().length > 0;
+      const n = state.newScriptDot !== false ? newIds().length : 0;
       let dot = btn.querySelector('.' + NS + '-newdot');
-      if (hasNew && !dot && a) { dot = document.createElement('span'); dot.className = NS + '-newdot'; dot.setAttribute('aria-hidden', 'true'); a.appendChild(dot); }
-      if (!hasNew && dot) dot.remove();
-      if (hasNew) btn.setAttribute('data-fatfrog-new', String(newIds().length)); else btn.removeAttribute('data-fatfrog-new');
+      if (n && !dot && a) { dot = document.createElement('span'); dot.className = NS + '-newdot'; dot.setAttribute('aria-hidden', 'true'); a.appendChild(dot); }
+      if (!n && dot) dot.remove();
+      setAttr(btn, 'data-fatfrog-new', n ? String(n) : null);
     }
     if (kind !== lastKind) {
       lastKind = kind;
