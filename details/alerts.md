@@ -1,0 +1,19 @@
+Alerts puts a slim row of colored chips at the top of every Torn page, so you notice when something is waiting for you: a drug cooldown that has ended, a refill you haven't used, or a trade about to run out. When there's nothing to tell you, the bar isn't there.
+
+## What you get
+- **Cooldowns**: drugs and boosters, when they're over or when they drop under a time you set
+- **Not in a race** and **not in an organized crime**
+- **Refills**: energy and nerve, all day until you use it or only when the daily reset is close
+- **Cluster Ring**: when the Jewelry Store's cameras and guard are all down
+- **Big Al's**: cameras, guards or both down
+- **Trades**: when one is close to expiring
+- A color of your choice for each alert, and a label showing the API key level it needs
+
+## How to use
+- Open Alerts from Lily Pad and switch on the alerts you want.
+- Tap a chip to open its page.
+- Tap the clock on a chip to snooze it for an hour or the rest of the Torn day.
+
+The Cluster Ring also needs shoplifting skill 100 and 0% notoriety at the Jewelry Store. Torn's API doesn't show your notoriety there, so check it before you try.
+
+Without Lily Pad, the bar always stays on the page, because it holds the button for the settings. It never shows on the attack screen.

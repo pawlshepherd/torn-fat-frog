@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24",
+  "updated": "2026-12-26",
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
@@ -43,6 +43,45 @@
         },
         "sites": [],
         "details": "details/ah-search.md"
+      }
+    },
+    "alerts": {
+      "name": "Fat Frog Alerts",
+      "version": "0.1.3",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-alerts.user.js",
+      "notes": "First public test version: nine alerts as small chips, each with its own color. Tap a chip to open its page, or the clock on it to snooze.",
+      "description": "A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades",
+      "visibility": "public",
+      "iconPath": "M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97",
+      "about": {
+        "pages": [
+          {
+            "name": "Everywhere"
+          }
+        ],
+        "key": {
+          "level": "minimal",
+          "optional": false,
+          "why": "Checks the alerts you turn on: cooldowns, refills, racing, organized crime and shop security. Only the trade alert needs a Limited key",
+          "selections": [
+            "user.cooldowns",
+            "user.refills",
+            "user.icons",
+            "user.organizedcrime",
+            "user.trades",
+            "torn.shoplifting",
+            "key.info"
+          ]
+        },
+        "tos": {
+          "storage": "Only locally (settings, snoozes, the last cooldowns, refills, racing, organized crime, shop security and trade times read, recent API call times, and your key’s level and last 4 characters)",
+          "sharing": "Nobody",
+          "purpose": "Personal gain (reminders about your own cooldowns, refills, races, crimes and trades)",
+          "key": "Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)",
+          "level": "Minimal (user cooldowns, refills, icons, organizedcrime; torn shoplifting; key info). Limited only for the trade alert (user trades)"
+        },
+        "sites": [],
+        "details": "details/alerts.md"
       }
     },
     "balance": {

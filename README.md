@@ -12,6 +12,7 @@ Start with **Lily Pad**, the jumping-off point for every Fat Frog script: one pl
 |---|---|---|
 | Lily Pad (Fat Frog Lily Pad) | Shared API key and settings for all Fat Frog scripts | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js) |
 | Fat Frog AH Search | Search all live auctions and jump to auctions by time left | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-ah-search.user.js) |
+| Fat Frog Alerts | A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-alerts.user.js) |
 | Fat Frog Balance | Stock buy/sell by cash amount; trade, PI vault and company vault money boxes auto-filled to max, with custom buttons | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-balance.user.js) |
 | Fat Frog Bust | One-press busting and bailing, with success chance, bust penalty and a pause when odds drop | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-bust.user.js) |
 | Fat Frog Filters | Hide and highlight races, hospital, bounty and auction rows with your own rules | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-filters.user.js) |
