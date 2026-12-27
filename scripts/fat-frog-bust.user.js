@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Bust
 // @namespace    fatfrog.torn.bust
-// @version      0.4.8
+// @version      0.4.9
 // @description  Bust and Bail buttons on the jail page and on jailed players' profiles: one press busts the easiest suitable prisoner (with success chance and bust penalty) or bails the cheapest one. Uses its own custom API key (basic, perks, log), never Lily Pad's shared key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/jailview.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   bust
 // @fatfrog-icon M41 76H79a5 5 0 0 1 5 5V93a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V81a5 5 0 0 1 5-5ZM47 76V68a12 12 0 0 1 23-5M60 84V90
 // @fatfrog-summary One-press busting and bailing, with success chance, bust penalty and a pause when odds drop
-// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
+// @fatfrog-notes Lily Pad can now switch this script off, on its own or as part of a preset (Presets, in Lily Pad).
 // @fatfrog-page Jail | https://www.torn.com/jailview.php
 // @fatfrog-page Profiles of jailed players | https://www.torn.com/profiles.php
 // @fatfrog-key custom
@@ -57,8 +57,10 @@
 
 (function () {
     'use strict';
+    // Lily Pad can switch this script off (on its own or with a preset): then it does nothing on this page.
+    if (FatFrogSwitchedOff({ id: 'bust', name: 'Fat Frog Bust', version: '0.4.9' })) return;
 
-    const VERSION = '0.4.8'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.4.9'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:bust:settings';
     const CACHE_KEY = 'fatfrog:bust:cache';
     const OWN_KEY = 'fatfrog:bust:own-key';
@@ -179,8 +181,35 @@
      *     }
      *   });
      *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
+     *
+     * Switching off: Lily Pad can switch a script off (and presets switch several at once). Make this the
+     * script's very first line, before it reads settings, adds styles or watches the page:
+     *
+     *   if (FatFrogSwitchedOff({ id: 'bust', name: 'Fat Frog Bust', version: '0.4.9' })) return;
+     *
+     * Same id, name and version as the FatFrogHubClient call. When the script is switched off it does
+     * nothing else on that page: the check only tells Lily Pad the script's version, so updates still
+     * show. Lily Pad only offers the on/off switch for scripts that make this check.
      *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
      * ------------------------------------------------------------------ */
+    // Lily Pad's on/off list. A function of its own (not part of FatFrogHubClient) so it can run first
+    // thing, even at document-start before Lily Pad has started. Reads one localStorage key, nothing else.
+    // The list only counts while Lily Pad is still about: it refreshes "seen" every 6 hours, so if
+    // Lily Pad is removed, switched-off scripts come back on by themselves within 7 days.
+    function FatFrogSwitchedOff(meta) {
+      FatFrogSwitchedOff.checked = true; // tells Lily Pad (through register) that this script can be switched off
+      const id = String((meta && meta.id) || '');
+      let sw = null;
+      try { sw = JSON.parse(localStorage.getItem('fatfrog:hub:switch')); } catch (e) { return false; }
+      if (!id || !sw || !Array.isArray(sw.off) || !sw.off.includes(id)) return false;
+      if (!(Date.now() - (Number(sw.seen) || 0) < 7 * 864e5)) return false;
+      const tell = () => document.dispatchEvent(new CustomEvent('fatfrog:hub:register', { detail: JSON.stringify({
+        id, name: String(meta.name || id), version: String(meta.version || ''), off: true }) }));
+      tell();                                                    // Lily Pad already running
+      document.addEventListener('fatfrog:hub:ready', tell);      // Lily Pad started after this script
+      return true;
+    }
+
     function FatFrogHubClient(meta) {
       const EV = 'fatfrog:hub:';
       const STORE = 'fatfrog:hub:v1';
@@ -413,6 +442,7 @@
         tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
         hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
         storage: Array.isArray(meta.storage) ? meta.storage : [],
+        switchable: !!FatFrogSwitchedOff.checked,
         siteWide: !!meta.siteWide,
         pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
       }) }));
@@ -592,7 +622,7 @@
         else openPanel();
       };
       // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-      const CLIENT_STAMP = '2026-12-23b';
+      const CLIENT_STAMP = '2026-12-27a';
       // Several scripts can carry different copies of this client. The newest copy wins: it replaces
       // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
       // leave the page with a broken button.
@@ -680,7 +710,7 @@
     const hub = FatFrogHubClient({
         id: 'bust',
         name: 'Fat Frog Bust',
-        version: '0.4.8',
+        version: '0.4.9',
         access: 'full',
         selections: { user: ['basic', 'perks', 'log'] },
         reason: 'Uses its own custom key (basic, perks, log), set in Fat Frog Bust\'s settings: never Lily Pad\'s shared key',

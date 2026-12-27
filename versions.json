@@ -128,9 +128,9 @@
     },
     "bust": {
       "name": "Fat Frog Bust",
-      "version": "0.4.8",
+      "version": "0.4.9",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-bust.user.js",
-      "notes": "Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.",
+      "notes": "Lily Pad can now switch this script off, on its own or as part of a preset (Presets, in Lily Pad).",
       "description": "One-press busting and bailing, with success chance, bust penalty and a pause when odds drop",
       "visibility": "public",
       "iconPath": "M41 76H79a5 5 0 0 1 5 5V93a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V81a5 5 0 0 1 5-5ZM47 76V68a12 12 0 0 1 23-5M60 84V90",
