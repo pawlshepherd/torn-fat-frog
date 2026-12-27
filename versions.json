@@ -13,9 +13,9 @@
     },
     "ah-search": {
       "name": "Fat Frog AH Search",
-      "version": "0.4.4",
+      "version": "0.4.5",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-ah-search.user.js",
-      "notes": "Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.",
+      "notes": "Lily Pad can now switch this script off, on its own or as part of a preset (Presets, in Lily Pad).",
       "description": "Search all live auctions and jump to auctions by time left",
       "visibility": "public",
       "iconPath": "M38 72a16 16 0 1 0 32 0a16 16 0 1 0 -32 0ZM66 84L82 98",

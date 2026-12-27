@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog AH Search
 // @namespace    fatfrog.torn.ah-search
-// @version      0.4.4
+// @version      0.4.5
 // @description  Search every live auction on the Auction House by item, seller, bonus, rarity, bid and stats, open any result's page, and jump to auctions by time left. Uses a Public API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/amarket.php*
@@ -13,7 +13,7 @@
 // @fatfrog-id   ah-search
 // @fatfrog-icon M38 72a16 16 0 1 0 32 0a16 16 0 1 0 -32 0ZM66 84L82 98
 // @fatfrog-summary Search all live auctions and jump to auctions by time left
-// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
+// @fatfrog-notes Lily Pad can now switch this script off, on its own or as part of a preset (Presets, in Lily Pad).
 // @fatfrog-page            Auction House | https://www.torn.com/amarket.php#itemtab=weapons
 // @fatfrog-key             public
 // @fatfrog-key-why         Loads the live auctions when you press Search, Reload or a Jump button
@@ -43,8 +43,10 @@
 
 (function () {
     'use strict';
+    // Lily Pad can switch this script off (on its own or with a preset): then it does nothing on this page.
+    if (FatFrogSwitchedOff({ id: 'ah-search', name: 'Fat Frog AH Search', version: '0.4.5' })) return;
 
-    const VERSION = '0.4.4'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.4.5'; // keep in step with @version and the version given to FatFrogHubClient below
     const KEY_KEY = 'fatfrog:ah-search:own-key';
     const SEARCH_KEY = 'fatfrog:ah-search:search';   // last filters
     const FOUND_KEY = 'fatfrog:ah-search:found';     // { id, ts }: auction to outline after "View"
@@ -135,8 +137,35 @@
      *     }
      *   });
      *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
+     *
+     * Switching off: Lily Pad can switch a script off (and presets switch several at once). Make this the
+     * script's very first line, before it reads settings, adds styles or watches the page:
+     *
+     *   if (FatFrogSwitchedOff({ id: 'bust', name: 'Fat Frog Bust', version: '0.4.9' })) return;
+     *
+     * Same id, name and version as the FatFrogHubClient call. When the script is switched off it does
+     * nothing else on that page: the check only tells Lily Pad the script's version, so updates still
+     * show. Lily Pad only offers the on/off switch for scripts that make this check.
      *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
      * ------------------------------------------------------------------ */
+    // Lily Pad's on/off list. A function of its own (not part of FatFrogHubClient) so it can run first
+    // thing, even at document-start before Lily Pad has started. Reads one localStorage key, nothing else.
+    // The list only counts while Lily Pad is still about: it refreshes "seen" every 6 hours, so if
+    // Lily Pad is removed, switched-off scripts come back on by themselves within 7 days.
+    function FatFrogSwitchedOff(meta) {
+      FatFrogSwitchedOff.checked = true; // tells Lily Pad (through register) that this script can be switched off
+      const id = String((meta && meta.id) || '');
+      let sw = null;
+      try { sw = JSON.parse(localStorage.getItem('fatfrog:hub:switch')); } catch (e) { return false; }
+      if (!id || !sw || !Array.isArray(sw.off) || !sw.off.includes(id)) return false;
+      if (!(Date.now() - (Number(sw.seen) || 0) < 7 * 864e5)) return false;
+      const tell = () => document.dispatchEvent(new CustomEvent('fatfrog:hub:register', { detail: JSON.stringify({
+        id, name: String(meta.name || id), version: String(meta.version || ''), off: true }) }));
+      tell();                                                    // Lily Pad already running
+      document.addEventListener('fatfrog:hub:ready', tell);      // Lily Pad started after this script
+      return true;
+    }
+
     function FatFrogHubClient(meta) {
       const EV = 'fatfrog:hub:';
       const STORE = 'fatfrog:hub:v1';
@@ -369,6 +398,7 @@
         tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
         hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
         storage: Array.isArray(meta.storage) ? meta.storage : [],
+        switchable: !!FatFrogSwitchedOff.checked,
         siteWide: !!meta.siteWide,
         pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
       }) }));
@@ -548,7 +578,7 @@
         else openPanel();
       };
       // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-      const CLIENT_STAMP = '2026-12-23b';
+      const CLIENT_STAMP = '2026-12-27a';
       // Several scripts can carry different copies of this client. The newest copy wins: it replaces
       // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
       // leave the page with a broken button.
@@ -639,7 +669,7 @@
     const hub = FatFrogHubClient({
         id: 'ah-search',
         name: 'Fat Frog AH Search',
-        version: '0.4.4',
+        version: '0.4.5',
         access: 'public',
         selections: { market: ['auctionhouse'] },
         reason: 'Loads the live auctions when you press Search, Reload or a Jump button', // = @fatfrog-key-why
