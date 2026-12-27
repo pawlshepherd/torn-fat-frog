@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.9
+// @version      0.14.10
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Presets: tap a preset above Your scripts to switch sets of scripts on and off. Make and edit presets on the new Presets page. A script needs its next update before it can be switched off.
+// @fatfrog-notes Scripts part-way through an update (yellow Updating bar with Go to or Reload) now stay at the top of Your scripts with the ones that have an update ready.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.9';
+  const VERSION = '0.14.10';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -1792,8 +1792,8 @@
         <span class="${NS}-row">${pg ? `<a class="${NS}-btn sm primary" href="${esc(pg.url)}">Go to ${esc(pg.name)}</a>` : `<button class="${NS}-btn sm primary" data-reload>Reload</button>`}<button class="${NS}-btn sm" data-unpend="${esc(x.id)}">Install cancelled</button></span>
       </div>`;
     }).join('');
-    // Key problems first, then updates, then the rest, each group by name.
-    const rank = (s) => { if (isOff(s.id)) return 3; const st = evaluate(s).status; return ['low', 'nokey', 'bad'].includes(st) ? 0 : updateFor(s.id, s.version) && !updatingTo(s) ? 1 : 2; };
+    // Key problems first, then updates (ready, or part-way: Updating with Go to / Reload), then the rest, each group by name.
+    const rank = (s) => { if (isOff(s.id)) return 3; const st = evaluate(s).status; return ['low', 'nokey', 'bad'].includes(st) ? 0 : updateFor(s.id, s.version) ? 1 : 2; };
     const ids = Object.keys(seen).sort((a, b) => rank(seen[a]) - rank(seen[b]) || String(seen[a].name).localeCompare(String(seen[b].name)));
     const wire = () => {
       box.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openPage(b.dataset.open, '')));

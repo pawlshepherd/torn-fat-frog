@@ -3,9 +3,9 @@
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.14.9",
+      "version": "0.14.10",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "Presets: tap a preset above Your scripts to switch sets of scripts on and off. Make and edit presets on the new Presets page. A script needs its next update before it can be switched off.",
+      "notes": "Scripts part-way through an update (yellow Updating bar with Go to or Reload) now stay at the top of Your scripts with the ones that have an update ready.",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",
