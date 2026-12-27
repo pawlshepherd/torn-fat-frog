@@ -47,9 +47,9 @@
     },
     "alerts": {
       "name": "Fat Frog Alerts",
-      "version": "0.1.3",
+      "version": "0.1.5",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-alerts.user.js",
-      "notes": "First public test version: nine alerts as small chips, each with its own color. Tap a chip to open its page, or the clock on it to snooze.",
+      "notes": "Shares one bar and one cog with the new Fat Frog Chain when both are running. Can now be switched on and off in Lily Pad, including with presets.",
       "description": "A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades",
       "visibility": "public",
       "iconPath": "M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97",
@@ -164,6 +164,39 @@
         },
         "sites": [],
         "details": "details/bust.md"
+      }
+    },
+    "chain": {
+      "name": "Fat Frog Chain",
+      "version": "0.1.7",
+      "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-chain.user.js",
+      "notes": "First public test version: up to three chain alerts by sound and on screen. Shares its bar with Fat Frog Alerts. For testing, the bar always shows and stays on screen as you scroll.",
+      "description": "Up to three alerts, on screen and by sound, before your faction's chain runs out",
+      "visibility": "public",
+      "iconPath": "M54 90H41A13 13 0 0 1 41 64H54M66 64H79A13 13 0 0 1 79 90H66M48 77H72",
+      "about": {
+        "pages": [
+          {
+            "name": "Everywhere"
+          }
+        ],
+        "key": {
+          "level": "public",
+          "optional": true,
+          "why": "Reads your faction's chain timer where Torn's page doesn't show it, as on phones",
+          "selections": [
+            "faction.chain"
+          ]
+        },
+        "tos": {
+          "storage": "Only locally (settings, the last chain count and timer read, which alert was last given, recent API call times, and your key’s last 4 characters)",
+          "sharing": "Nobody",
+          "purpose": "Competitive advantage (warns you before your faction’s chain runs out)",
+          "key": "Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)",
+          "level": "Public (optional; faction chain)"
+        },
+        "sites": [],
+        "details": "details/chain.md"
       }
     },
     "fat-frog-filters": {

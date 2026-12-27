@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Alerts
 // @namespace    fatfrog.torn.alerts
-// @version      0.1.3
+// @version      0.1.5
 // @description  A slim bar of alert chips on every Torn page: drug and booster cooldowns, no race, no organized crime, unused refills, Jewelry Store and Big Al's security, and trades about to expire. You choose the alerts and their colors. Needs an API key (Public or Minimal; Limited for the trade alert only).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   alerts
 // @fatfrog-icon M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97
 // @fatfrog-summary A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades
-// @fatfrog-notes First public test version: nine alerts as small chips, each with its own color. Tap a chip to open its page, or the clock on it to snooze.
+// @fatfrog-notes Shares one bar and one cog with the new Fat Frog Chain when both are running. Can now be switched on and off in Lily Pad, including with presets.
 // @fatfrog-page Everywhere
 // @fatfrog-key minimal
 // @fatfrog-key-why Checks the alerts you turn on: cooldowns, refills, racing, organized crime and shop security. Only the trade alert needs a Limited key
@@ -40,11 +40,13 @@
 
 (function () {
   'use strict';
+  if (FatFrogSwitchedOff({ id: 'alerts', name: 'Fat Frog Alerts', version: '0.1.5' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.1.3'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.1.5'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogAlerts) return; // one copy per page
   root.dataset.fatfrogAlerts = VERSION;
+  root.dataset.fatfrogAlertsShares = '1'; // tells Fat Frog Chain that the chips can go in its bar
 
   const SETTINGS = 'fatfrog:alerts:settings';
   const SNOOZE = 'fatfrog:alerts:snooze';
@@ -239,8 +241,35 @@
    *     }
    *   });
    *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
+   *
+   * Switching off: Lily Pad can switch a script off (and presets switch several at once). Make this the
+   * script's very first line, before it reads settings, adds styles or watches the page:
+   *
+   *   if (FatFrogSwitchedOff({ id: 'bust', name: 'Fat Frog Bust', version: '0.4.9' })) return;
+   *
+   * Same id, name and version as the FatFrogHubClient call. When the script is switched off it does
+   * nothing else on that page: the check only tells Lily Pad the script's version, so updates still
+   * show. Lily Pad only offers the on/off switch for scripts that make this check.
    *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
    * ------------------------------------------------------------------ */
+  // Lily Pad's on/off list. A function of its own (not part of FatFrogHubClient) so it can run first
+  // thing, even at document-start before Lily Pad has started. Reads one localStorage key, nothing else.
+  // The list only counts while Lily Pad is still about: it refreshes "seen" every 6 hours, so if
+  // Lily Pad is removed, switched-off scripts come back on by themselves within 7 days.
+  function FatFrogSwitchedOff(meta) {
+    FatFrogSwitchedOff.checked = true; // tells Lily Pad (through register) that this script can be switched off
+    const id = String((meta && meta.id) || '');
+    let sw = null;
+    try { sw = JSON.parse(localStorage.getItem('fatfrog:hub:switch')); } catch (e) { return false; }
+    if (!id || !sw || !Array.isArray(sw.off) || !sw.off.includes(id)) return false;
+    if (!(Date.now() - (Number(sw.seen) || 0) < 7 * 864e5)) return false;
+    const tell = () => document.dispatchEvent(new CustomEvent('fatfrog:hub:register', { detail: JSON.stringify({
+      id, name: String(meta.name || id), version: String(meta.version || ''), off: true }) }));
+    tell();                                                    // Lily Pad already running
+    document.addEventListener('fatfrog:hub:ready', tell);      // Lily Pad started after this script
+    return true;
+  }
+
   function FatFrogHubClient(meta) {
     const EV = 'fatfrog:hub:';
     const STORE = 'fatfrog:hub:v1';
@@ -473,6 +502,7 @@
       tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
       hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
       storage: Array.isArray(meta.storage) ? meta.storage : [],
+      switchable: !!FatFrogSwitchedOff.checked,
       siteWide: !!meta.siteWide,
       pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
     }) }));
@@ -652,7 +682,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-23b';
+    const CLIENT_STAMP = '2026-12-27a';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -744,7 +774,7 @@
   const hub = FatFrogHubClient({
     id: 'alerts',
     name: 'Fat Frog Alerts',
-    version: '0.1.3',
+    version: '0.1.5',
     get access() { return needed().some((a) => a.level === 2) ? 'minimal' : needed().length ? 'public' : ''; },
     get selections() {
       const out = {};
@@ -936,6 +966,7 @@
   style.id = 'fatfrog-alerts-css';
   style.textContent = `
     #fatfrog-alerts{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;margin:0 0 8px;padding:4px 0;font:12px/1 Arial,sans-serif;clear:both}
+    #fatfrog-alerts.ffa-guest{margin:0;padding:0}
     #fatfrog-alerts *{box-sizing:border-box}
     #fatfrog-alerts .ffa-row{display:flex;flex:1 1 auto;min-width:0;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
     #fatfrog-alerts .ffa-row::-webkit-scrollbar{display:none}
@@ -955,7 +986,9 @@
   let drawn = '';
   let asking = ''; // the alert whose snooze choices are showing
   // Top of the page's content: right under the status icons on phones, right under the header on desktop.
-  const host = () => document.querySelector('#mainContainer .content-wrapper') || document.querySelector('.content-wrapper');
+  // With Fat Frog Chain's bar showing: in its slot instead, so there's one bar with one cog (Chain's).
+  const slot = () => document.getElementById('fatfrog-bar-slot');
+  const host = () => slot() || document.querySelector('#mainContainer .content-wrapper') || document.querySelector('.content-wrapper');
   // Never on the attack screen, where a bar appearing could move a button under your finger.
   const attacking = () => /[?&]sid=attack\b/i.test(location.search);
 
@@ -971,19 +1004,20 @@
     const list = apiKey() ? chips() : [];
     if (asking && !list.some((c) => c.id === asking)) asking = '';
     // Without Lily Pad the bar stays (slim) even with nothing to say, as it holds the only way to the settings.
-    const alone = !hub.installed();
+    const guest = !!slot();
+    const alone = !hub.installed() && !(guest && apiKey());
     if (!list.length && !alone) { if (bar) bar.remove(); return; }
-    const sig = JSON.stringify([list, asking, alone, !!apiKey()]);
+    const sig = JSON.stringify([list, asking, alone, !!apiKey(), guest]);
     if (!bar) { bar = el('div'); bar.id = 'fatfrog-alerts'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Fat Frog Alerts'); }
     // Only written when something differs, so it doesn't wake other scripts' page watchers.
-    if (sig !== drawn) { drawn = sig; draw(list); }
+    if (sig !== drawn) { drawn = sig; draw(list, guest); }
     if (bar.parentElement !== h) { h.insertBefore(bar, h.firstChild); edge(); }
   }
   function edge() {
     const r = bar && bar.querySelector('.ffa-row');
     if (r) r.classList.toggle('more', r.scrollWidth - r.clientWidth - r.scrollLeft > 2);
   }
-  function draw(list) {
+  function draw(list, guest) {
     const old = bar.querySelector('.ffa-row');
     const at = old ? old.scrollLeft : 0;
     const row = el('div', 'ffa-row');
@@ -1010,7 +1044,9 @@
         row.append(chip);
       });
     }
-    bar.replaceChildren(cog, row);
+    bar.classList.toggle('ffa-guest', guest);
+    bar.classList.toggle('ffa-asking', !!c);
+    bar.replaceChildren(...(guest ? [row] : [cog, row]));
     if (!c) row.scrollLeft = at;
     edge();
   }
