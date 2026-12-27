@@ -1,4 +1,4 @@
-Alerts puts a slim row of colored chips at the top of every Torn page, so you notice when something is waiting for you: a drug cooldown that has ended, a refill you haven't used, or a trade about to run out. When there's nothing to tell you, the bar isn't there.
+Alerts puts a slim row of colored chips at the top of every Torn page, so you notice when something is waiting for you: a drug cooldown that has ended, a refill you haven't used, or a trade about to run out. The bar stays on screen as you scroll. When there's nothing to tell you, the bar isn't there.
 
 ## What you get
 - **Cooldowns**: drugs and boosters, when they're over or when they drop under a time you set

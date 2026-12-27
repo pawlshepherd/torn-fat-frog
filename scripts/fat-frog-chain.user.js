@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Chain
 // @namespace    fatfrog.torn.chain
-// @version      0.1.8
+// @version      0.1.9
 // @description  Chain alerts on every Torn page: up to three warnings before your faction's chain runs out, each with its own time and number of pings. On-screen alerts, sound, or both. Phones need a Public API key; desktop works without one.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   chain
 // @fatfrog-icon M54 90H41A13 13 0 0 1 41 64H54M66 64H79A13 13 0 0 1 79 90H66M48 77H72
 // @fatfrog-summary Up to three alerts, on screen and by sound, before your faction's chain runs out
-// @fatfrog-notes Each alert can now have its own sound. The bar only shows while a chain is running, and stays on screen as you scroll while alerts are on.
+// @fatfrog-notes When Fat Frog Alerts shares the bar and has something to show, the bar stays on screen as you scroll even with chain alerts off.
 // @fatfrog-page Everywhere
 // @fatfrog-key public optional
 // @fatfrog-key-why Reads your faction's chain timer where Torn's page doesn't show it, as on phones
@@ -42,9 +42,9 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'chain', name: 'Fat Frog Chain', version: '0.1.8' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'chain', name: 'Fat Frog Chain', version: '0.1.9' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.1.8'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.1.9'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogChain) return; // one copy per page
   root.dataset.fatfrogChain = VERSION;
@@ -707,7 +707,7 @@
   const hub = FatFrogHubClient({
     id: 'chain',
     name: 'Fat Frog Chain',
-    version: '0.1.8',
+    version: '0.1.9',
     access: 'public',
     selections: { faction: ['chain'] },
     reason: 'Reads your faction\'s chain timer where Torn\'s page doesn\'t show it, as on phones',
@@ -1064,7 +1064,8 @@
   // height, so nothing on the page moves.
   function stick() {
     if (!bar) return;
-    const at = bar.isConnected && S.on && chaining ? bar.getBoundingClientRect() : null;
+    // Also for Fat Frog Alerts' chips in the slot, whatever this script's own switch says.
+    const at = bar.isConnected && ((S.on && chaining) || row.querySelector('.ffa-chip, .ffa-asking')) ? bar.getBoundingClientRect() : null;
     const now = !!at && at.top < 0;
     if (now !== stuck) { stuck = now; row.classList.toggle('stuck', now); }
     const left = now ? at.left + 'px' : '', width = now ? at.width + 'px' : '';

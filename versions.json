@@ -47,9 +47,9 @@
     },
     "alerts": {
       "name": "Fat Frog Alerts",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-alerts.user.js",
-      "notes": "Shares one bar and one cog with the new Fat Frog Chain when both are running. Can now be switched on and off in Lily Pad, including with presets.",
+      "notes": "The bar now stays at the top of the screen as you scroll while there are alerts to show, also when it's shared with Fat Frog Chain.",
       "description": "A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades",
       "visibility": "public",
       "iconPath": "M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97",
@@ -168,9 +168,9 @@
     },
     "chain": {
       "name": "Fat Frog Chain",
-      "version": "0.1.8",
+      "version": "0.1.9",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-chain.user.js",
-      "notes": "Each alert can now have its own sound. The bar only shows while a chain is running, and stays on screen as you scroll while alerts are on.",
+      "notes": "When Fat Frog Alerts shares the bar and has something to show, the bar stays on screen as you scroll even with chain alerts off.",
       "description": "Up to three alerts, on screen and by sound, before your faction's chain runs out",
       "visibility": "public",
       "iconPath": "M54 90H41A13 13 0 0 1 41 64H54M66 64H79A13 13 0 0 1 79 90H66M48 77H72",

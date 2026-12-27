@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Alerts
 // @namespace    fatfrog.torn.alerts
-// @version      0.1.5
+// @version      0.1.6
 // @description  A slim bar of alert chips on every Torn page: drug and booster cooldowns, no race, no organized crime, unused refills, Jewelry Store and Big Al's security, and trades about to expire. You choose the alerts and their colors. Needs an API key (Public or Minimal; Limited for the trade alert only).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   alerts
 // @fatfrog-icon M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97
 // @fatfrog-summary A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades
-// @fatfrog-notes Shares one bar and one cog with the new Fat Frog Chain when both are running. Can now be switched on and off in Lily Pad, including with presets.
+// @fatfrog-notes The bar now stays at the top of the screen as you scroll while there are alerts to show, also when it's shared with Fat Frog Chain.
 // @fatfrog-page Everywhere
 // @fatfrog-key minimal
 // @fatfrog-key-why Checks the alerts you turn on: cooldowns, refills, racing, organized crime and shop security. Only the trade alert needs a Limited key
@@ -40,9 +40,9 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'alerts', name: 'Fat Frog Alerts', version: '0.1.5' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'alerts', name: 'Fat Frog Alerts', version: '0.1.6' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.1.5'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.1.6'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogAlerts) return; // one copy per page
   root.dataset.fatfrogAlerts = VERSION;
@@ -774,7 +774,7 @@
   const hub = FatFrogHubClient({
     id: 'alerts',
     name: 'Fat Frog Alerts',
-    version: '0.1.5',
+    version: '0.1.6',
     get access() { return needed().some((a) => a.level === 2) ? 'minimal' : needed().length ? 'public' : ''; },
     get selections() {
       const out = {};
@@ -965,8 +965,10 @@
   const style = el('style');
   style.id = 'fatfrog-alerts-css';
   style.textContent = `
-    #fatfrog-alerts{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;margin:0 0 8px;padding:4px 0;font:12px/1 Arial,sans-serif;clear:both}
-    #fatfrog-alerts.ffa-guest{margin:0;padding:0}
+    #fatfrog-alerts{box-sizing:border-box;width:100%;height:36px;margin:0 0 8px;clear:both}
+    #fatfrog-alerts.ffa-guest{height:28px;margin:0}
+    #fatfrog-alerts .ffa-bar{display:flex;align-items:center;gap:6px;width:100%;height:100%;font:12px/1 Arial,sans-serif}
+    #fatfrog-alerts .ffa-bar.stuck{position:fixed;top:0;z-index:99990;height:36px;background:#222;border-bottom:1px solid #444}
     #fatfrog-alerts *{box-sizing:border-box}
     #fatfrog-alerts .ffa-row{display:flex;flex:1 1 auto;min-width:0;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
     #fatfrog-alerts .ffa-row::-webkit-scrollbar{display:none}
@@ -982,7 +984,8 @@
   `;
   (document.head || root).appendChild(style);
 
-  let bar = null;
+  let bar = null, inner = null;
+  let follows = false; // stays on screen as the page scrolls: only with alerts to show, and not in Chain's bar
   let drawn = '';
   let asking = ''; // the alert whose snooze choices are showing
   // Top of the page's content: right under the status icons on phones, right under the header on desktop.
@@ -1000,18 +1003,31 @@
   }
   function render() {
     const h = host();
-    if (!h || attacking()) { if (bar) bar.remove(); return; }
+    if (!h || attacking()) { if (bar) bar.remove(); stick(); return; }
     const list = apiKey() ? chips() : [];
     if (asking && !list.some((c) => c.id === asking)) asking = '';
     // Without Lily Pad the bar stays (slim) even with nothing to say, as it holds the only way to the settings.
     const guest = !!slot();
     const alone = !hub.installed() && !(guest && apiKey());
-    if (!list.length && !alone) { if (bar) bar.remove(); return; }
+    if (!list.length && !alone) { if (bar) bar.remove(); stick(); return; }
     const sig = JSON.stringify([list, asking, alone, !!apiKey(), guest]);
-    if (!bar) { bar = el('div'); bar.id = 'fatfrog-alerts'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Fat Frog Alerts'); }
+    if (!bar) { bar = el('div'); bar.id = 'fatfrog-alerts'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Fat Frog Alerts'); inner = el('div', 'ffa-bar'); bar.append(inner); }
     // Only written when something differs, so it doesn't wake other scripts' page watchers.
     if (sig !== drawn) { drawn = sig; draw(list, guest); }
+    follows = !guest && list.length > 0;
     if (bar.parentElement !== h) { h.insertBefore(bar, h.firstChild); edge(); }
+    stick();
+  }
+  // Once the bar's place has scrolled off the top, the bar is held at the top of the screen. Its place keeps its
+  // height, so nothing on the page moves. (In Chain's bar, Chain does this for both.)
+  function stick() {
+    if (!bar) return;
+    const at = follows && bar.isConnected ? bar.getBoundingClientRect() : null;
+    const now = !!at && at.top < 0;
+    if (inner.classList.contains('stuck') !== now) inner.classList.toggle('stuck', now);
+    const left = now ? at.left + 'px' : '', width = now ? at.width + 'px' : '';
+    if (inner.style.left !== left) inner.style.left = left;
+    if (inner.style.width !== width) inner.style.width = width;
   }
   function edge() {
     const r = bar && bar.querySelector('.ffa-row');
@@ -1046,7 +1062,7 @@
     }
     bar.classList.toggle('ffa-guest', guest);
     bar.classList.toggle('ffa-asking', !!c);
-    bar.replaceChildren(...(guest ? [row] : [cog, row]));
+    inner.replaceChildren(...(guest ? [row] : [cog, row]));
     if (!c) row.scrollLeft = at;
     edge();
   }
@@ -1166,7 +1182,8 @@
   }).observe(document.body, { childList: true, subtree: true });
   setInterval(() => { if (!document.hidden) { render(); refresh(); } }, 10e3); // countdowns; refresh() keeps its own pace
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-  window.addEventListener('resize', edge, { passive: true });
+  window.addEventListener('resize', () => { stick(); edge(); }, { passive: true });
+  window.addEventListener('scroll', stick, { passive: true });
   window.addEventListener('storage', (e) => {
     if ([SETTINGS, SNOOZE, CACHE, OWN_KEY].includes(e.key)) { readSettings(); readCache(); render(); redrawSettings(); }
   });
