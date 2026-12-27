@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.14.8",
+      "version": "0.14.9",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "Lighter on the page: the menu frog is only updated when its colour, label or new-script dot actually changes, so it no longer wakes other scripts for nothing.",
+      "notes": "Presets: tap a preset above Your scripts to switch sets of scripts on and off. Make and edit presets on the new Presets page. A script needs its next update before it can be switched off.",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",

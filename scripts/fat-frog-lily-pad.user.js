@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.8
+// @version      0.14.9
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Lighter on the page: the menu frog is only updated when its colour, label or new-script dot actually changes, so it no longer wakes other scripts for nothing.
+// @fatfrog-notes Presets: tap a preset above Your scripts to switch sets of scripts on and off. Make and edit presets on the new Presets page. A script needs its next update before it can be switched off.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.8';
+  const VERSION = '0.14.9';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -82,6 +82,7 @@
   const MANIFEST_URL = 'https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/versions.json';
   const UPDATE_MS = 6 * 60 * 60 * 1000;
   const PRIV = 'fatfrog:hub:private';       // private scripts' versions, left by the Fat Frog Private Scripts helper
+  const SWITCH = 'fatfrog:hub:switch';    // { off: [ids], presets: [{ name, off: [ids] }], seen: time } scripts switched off in Lily Pad
   const UPDATING = 'fatfrog:hub:updating'; // { id: { v: version, t: time } } Update pressed, new version not seen running yet
   const REPO_RAW = 'https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/';
   const GITHUB_PRIVACY = 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement';
@@ -182,6 +183,42 @@
   function unmarkUpdating(id) { delete updating[id]; writeJSON(UPDATING, updating); updateAlert(); }
   const markPending = (id) => { if (id && !seen[id]) { pending[id] = Date.now(); writeJSON(PENDING, pending); } };
   const live = new Map();
+
+  // ---------- switching scripts on and off ----------
+  // Lily Pad can't use Tampermonkey's own switches, so it keeps a list of scripts you switched off. Each
+  // script checks the list first thing as a page loads (FatFrogSwitchedOff in the shared client) and does
+  // nothing else when it's on it, apart from telling Lily Pad its version so updates still show. Changes
+  // take effect on the next page load. "seen" is refreshed by Lily Pad every 6 hours while something is off:
+  // if Lily Pad is removed, the scripts stop seeing it and come back on by themselves within 7 days.
+  // Presets: a name and the scripts it switches off; every other script is on, including ones installed
+  // after the preset was made. "All on" is built in. Tapping a preset's pill above Your scripts uses it;
+  // presets are made, renamed, changed and deleted on the Presets page.
+  const SEEN_MS = 6 * 60 * 60 * 1000;
+  function cleanSwitch(r) {
+    const ids = (a) => Array.from(new Set((Array.isArray(a) ? a : []).filter((x) => typeof x === 'string' && x && x !== HUB_ID).map((x) => x.slice(0, 60)))).slice(0, 60);
+    const presets = (r && Array.isArray(r.presets) ? r.presets : []).slice(0, 12)
+      .map((p) => ({ name: String((p && p.name) || '').replace(/\s+/g, ' ').trim().slice(0, 30), off: ids(p && p.off) }))
+      .filter((p) => p.name);
+    return { off: ids(r && r.off), presets, seen: Number(r && r.seen) || 0 };
+  }
+  let sw = cleanSwitch(readJSON(SWITCH, {}));
+  const isOff = (id) => sw.off.includes(id);
+  const stopped = new Set(); // scripts that loaded switched off on this page
+  function saveSwitch() { sw.seen = Date.now(); writeJSON(SWITCH, sw); }
+  function setOff(id, off) {
+    sw.off = sw.off.filter((x) => x !== id);
+    if (off) sw.off.push(id);
+    saveSwitch();
+  }
+  // Waiting for a reload: switched off but running here, or switched on but stopped here.
+  const switchWaiting = () => Object.keys(seen).some((id) => (isOff(id) && live.has(id)) || (!isOff(id) && stopped.has(id)));
+  // Scripts on an older shared client can't stop themselves, so a preset leaves them on.
+  const canSwitch = (id) => !seen[id] || !!seen[id].switchable;
+  const offFor = (p) => p.off.filter(canSwitch);
+  const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+  // The preset in use: the first whose switched-off scripts are exactly the ones off now (-1 = All on, -2 = none).
+  const presetInUse = () => { if (!sw.off.length) return -1; const i = sw.presets.findIndex((p) => sameSet(offFor(p), sw.off)); return i < 0 ? -2 : i; };
+  function usePreset(i) { sw.off = i < 0 ? [] : offFor(sw.presets[i]); saveSwitch(); }
 
   const activeKey = () => state.apiKey || '';
   const keySource = () => (state.apiKey ? 'manual' : 'none');
@@ -439,6 +476,18 @@
     const m = parseDetail(e);
     if (!m || typeof m.id !== 'string' || !m.id) return;
     const id = m.id.slice(0, 60);
+    // Switched off in Lily Pad: the script only tells us its name and version, so keep everything else.
+    if (m.off === true) {
+      const old = seen[id] || { id, tabs: [], storage: [] };
+      seen[id] = Object.assign({}, old, { id, name: String(m.name || old.name || id).slice(0, 80), version: String(m.version || '').slice(0, 20), switchable: true, lastSeen: Date.now() });
+      stopped.add(id);
+      if (pending[id]) { delete pending[id]; writeJSON(PENDING, pending); }
+      if (updating[id] && cmpVer(seen[id].version, updating[id].v) >= 0) { delete updating[id]; writeJSON(UPDATING, updating); }
+      writeJSON(SEEN, seen);
+      updateAlert();
+      if (isOpen() && !page) renderModal();
+      return;
+    }
     const access = String(m.access || '').toLowerCase();
     const entry = {
       id,
@@ -464,6 +513,8 @@
       icon: String(m.icon || '').slice(0, 20),
       iconPath: safePath(m.iconPath),
       storage: cleanStorage(m.storage),
+      // Its client checks Lily Pad's on/off list as the page loads (client 2026-12-27a or later).
+      switchable: !!m.switchable,
       tabs: (Array.isArray(m.tabs) ? m.tabs : []).slice(0, 8)
         .filter((t) => t && t.id != null)
         .map((t) => ({ id: String(t.id).slice(0, 30), label: String(t.label || t.id).slice(0, 30) }))
@@ -517,7 +568,7 @@
     let need = 0; const by = [];
     Object.values(seen).forEach((s) => {
       const n = LEVELS[s.access] || 0;
-      if (!n || s.hasOwnKey || s.keyOptional) return;
+      if (!n || s.hasOwnKey || s.keyOptional || isOff(s.id)) return;
       if (n > need) { need = n; by.length = 0; }
       if (n === need) by.push(s.name);
     });
@@ -528,6 +579,7 @@
     const out = [];
     if (activeKey() && state.keyError && !currentInfo()) out.push({ name: '', text: 'Your shared API key is not working: ' + state.keyError });
     Object.values(seen).forEach((s) => {
+      if (isOff(s.id)) return; // switched off: its key needs don't count
       const ev = evaluate(s);
       if (ev.status === 'low') {
         const have = currentInfo() ? currentInfo().access : 'your key';
@@ -550,6 +602,7 @@
     if (e.key === UPDATING) { updating = readJSON(UPDATING, {}); updateAlert(); if (isOpen() && !page) renderModal(); }
     if (e.key === PENDING) { pending = readJSON(PENDING, {}); if (isOpen() && !page) renderModal(); }
     if (e.key === SEEN) { seen = readJSON(SEEN, {}); updateAlert(); if (isOpen() && !page) renderModal(); }
+    if (e.key === SWITCH) { sw = cleanSwitch(readJSON(SWITCH, {})); updateAlert(); if (isOpen()) renderModal(); }
   });
 
   // ---------- styles ----------
@@ -657,6 +710,15 @@
       #${NS}-modal .${NS}-dot{width:8px;height:8px;border-radius:50%;background:#555;flex:none;align-self:center}
       #${NS}-modal .${NS}-script .${NS}-frog{flex:none;align-self:center}
       #${NS}-modal .${NS}-script.dim{background:#242424}
+      #${NS}-modal .${NS}-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+      #${NS}-modal .${NS}-pill{height:30px;padding:0 14px;border-radius:15px;border:1px solid #3a3a3a;background:#1d1d1d;color:#bbb;cursor:pointer;font-size:12px;white-space:nowrap}
+      #${NS}-modal .${NS}-pill.on{border-color:var(--ffh-accent);background:#203022;color:#fff;font-weight:bold}
+      #${NS}-modal .${NS}-pill.edit{border-style:dashed;color:#999;background:none}
+      #${NS}-modal .${NS}-pname{display:inline-flex;align-items:center;gap:8px}
+      #${NS}-modal .${NS}-pname svg{flex:none}
+      #${NS}-modal .ffs .ffs-switch:disabled{opacity:.45;cursor:default}
+      #${NS}-modal .${NS}-del{margin-left:auto}
+      #${NS}-modal .${NS}-del .${NS}-confirm{gap:6px}
       #${NS}-modal .${NS}-confirm{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#ccc;font-size:12px}
       #${NS}-modal .${NS}-btn.danger{background:#4a1f1f;border-color:#7a2e2e;color:#ffb3b3}
       #${NS}-modal .${NS}-tag.priv{background:#2f2547;color:#c8b6ff}
@@ -1190,6 +1252,7 @@
     const m = document.getElementById(NS + '-modal');
     if (!m || !page) return;
     if (page.about) { renderAbout(m, page.about); return; }
+    if (page.presets) { renderPresets(m); return; }
     const s = seen[page.id] || { id: page.id, name: page.id, tabs: [] };
     const tabs = tabsFor(s);
     const mount = NS + '-page-' + (++mountSeq);
@@ -1233,6 +1296,14 @@
       loadAboutMd(m, x);
       return;
     }
+    if (isOff(page.id) || (stopped.has(page.id) && !live.has(page.id))) {
+      const off = isOff(page.id);
+      m.querySelector('#' + mount).innerHTML = `<div class="${NS}-list"><div class="${NS}-muted">${esc(s.name)} is ${off ? 'switched off' : 'switched on, from the next page load'}, so its settings can't be shown here.${off ? ' Switch it on, then reload.' : ''}</div>
+        <div class="${NS}-row">${off ? `<button class="${NS}-btn primary" data-sw-on>Switch on</button>` : `<button class="${NS}-btn primary" data-reload>Reload</button>`}</div></div>`;
+      const b = m.querySelector('[data-sw-on]');
+      if (b) b.addEventListener('click', () => { setOff(page.id, false); renderPage(); });
+      return;
+    }
     if (!live.has(page.id)) {
       const go = s.pageUrl
         ? `<div class="${NS}-muted">Use the button below to go to a page where it runs.</div>
@@ -1254,7 +1325,7 @@
   // Everything stays on this device: export copies text (or saves a file), import reads pasted text (or a
   // file you pick). Only keys an installed script declared are ever written, and API keys are never included.
   const BACKUP_TAG = 'fatfrog-lily-pad-settings';
-  const HUB_STORAGE = [{ key: STORE, omit: ['apiKey', 'keyInfo', 'keyError', 'updated'] }];
+  const HUB_STORAGE = [{ key: STORE, omit: ['apiKey', 'keyInfo', 'keyError', 'updated'] }, { key: SWITCH, omit: ['seen'] }];
   const storageOf = (id) => (id === HUB_ID ? HUB_STORAGE : (seen[id] && seen[id].storage) || []);
   const parseObj = (t) => { try { const v = JSON.parse(t); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } };
   function makeBackup() {
@@ -1315,6 +1386,8 @@
       localStorage.setItem(key, JSON.stringify(v.obj));
     }));
     state = Object.assign({}, DEFAULTS, readJSON(STORE, {}));
+    sw = cleanSwitch(readJSON(SWITCH, {}));
+    if (sw.off.length) saveSwitch(); // fresh "seen", so scripts switched off in the backup stay off from the first load
   }
   // In-app browsers (Ultimata, Torn PDA and other apps' built-in web views) can crash on a file made in the
   // page, so Save as file is only offered in ordinary browsers. Copy works everywhere.
@@ -1599,6 +1672,98 @@
     return '';
   }
 
+  // Preset pills above Your scripts: tap one to use it. The last pill opens the Presets page.
+  function pillsHTML() {
+    if (!Object.keys(seen).length) return '';
+    const cur = presetInUse();
+    const pill = (label, i) => `<button type="button" class="${NS}-pill${cur === i ? ' on' : ''}" data-preset="${i}" aria-pressed="${cur === i}">${esc(label)}</button>`;
+    return `<div class="${NS}-pills" role="group" aria-label="Presets">${pill('All on', -1)}${sw.presets.map((p, i) => pill(p.name, i)).join('')}
+      <button type="button" class="${NS}-pill edit" data-act="presets">${sw.presets.length ? 'Edit presets' : '+ New preset'}</button></div>`;
+  }
+
+  // ---------- Presets page ----------
+  // One tab per preset (plus "+ New"). Each tab: the preset's name, a switch for every installed script,
+  // Use and Delete. Changes are saved as you make them; if the preset is the one in use, they apply too.
+  let presetTab = 0;
+  function newPreset() {
+    if (sw.presets.length >= 12) return false;
+    let n = sw.presets.length + 1;
+    while (sw.presets.some((p) => p.name.toLowerCase() === ('preset ' + n))) n++;
+    sw.presets.push({ name: 'Preset ' + n, off: [] });
+    presetTab = sw.presets.length - 1;
+    saveSwitch();
+    return true;
+  }
+  function renderPresets(m, focusName) {
+    if (!sw.presets.length) newPreset();
+    presetTab = Math.min(Math.max(presetTab, 0), sw.presets.length - 1);
+    const p = sw.presets[presetTab];
+    const inUse = presetInUse() === presetTab;
+    const ids = Object.keys(seen).sort((a, b) => String(seen[a].name).localeCompare(String(seen[b].name)));
+    const anyOld = ids.some((id) => !canSwitch(id));
+    m.innerHTML = `
+      <div class="${NS}-head"><div class="t"><button class="${NS}-back" data-act="back" aria-label="Back to Lily Pad">‹</button><b>Presets</b><small>${sw.presets.length} of 12</small></div>
+        <button class="${NS}-x" data-act="close" aria-label="Close">×</button></div>
+      <div class="ffs-tabs">${sw.presets.map((x, i) => `<button type="button" data-ptab="${i}"${i === presetTab ? ' class="on"' : ''}>${esc(x.name)}</button>`).join('')}${sw.presets.length < 12 ? '<button type="button" data-act="pnew">+ New</button>' : ''}</div>
+      <div class="${NS}-page ffs">
+        <div class="ffs-group">Name</div>
+        <input class="ffs-input" style="width:100%" id="${NS}-pname" maxlength="30" value="${esc(p.name)}" aria-label="Preset name">
+        <div class="${NS}-status" id="${NS}-pstatus"></div>
+        <div class="ffs-group">Scripts in this preset</div>
+        ${ids.map((id) => {
+          const x = seen[id];
+          const ok = canSwitch(id);
+          const on = !p.off.includes(id) || !ok;
+          return `<div class="ffs-row ${NS}-prow"><div class="ffs-label"><span class="${NS}-pname">${frogIcon(x, 24)}${esc(x.name)}</span>${ok ? '' : '<span class="ffs-hint">Can be switched off after its next update</span>'}</div>
+            <div class="ffs-ctl"><button type="button" class="ffs-switch${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(x.name)}" data-pid="${esc(id)}"${ok ? '' : ' disabled'}></button></div></div>`;
+        }).join('')}
+        <div class="ffs-note">Lily Pad itself always stays on. Scripts installed later start on in every preset.${anyOld ? ' Scripts that can\u2019t be switched off yet stay on.' : ''}</div>
+        <div class="${NS}-row" style="margin-top:6px">${inUse ? `<span class="${NS}-tag ok">In use</span>` : `<button class="${NS}-btn primary" data-act="puse">Use this preset</button>`}
+          <span class="${NS}-del"><button class="${NS}-btn" data-act="pdel">Delete preset</button></span></div>
+        ${switchWaiting() ? `<div class="${NS}-need"><div><b>Reload to finish switching.</b> Scripts switch on or off when a page loads.</div><div class="${NS}-row"><button class="${NS}-btn primary" data-reload>Reload</button></div></div>` : ''}
+      </div>`;
+    const redraw = () => renderPresets(m);
+    m.querySelector('[data-act="back"]').addEventListener('click', () => { page = null; renderModal(); });
+    m.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+    m.querySelectorAll('[data-ptab]').forEach((b) => b.addEventListener('click', () => { presetTab = Number(b.dataset.ptab); redraw(); }));
+    const nb = m.querySelector('[data-act="pnew"]');
+    if (nb) nb.addEventListener('click', () => { if (newPreset()) renderPresets(m, true); });
+    const nameIn = m.querySelector('#' + NS + '-pname');
+    const st = m.querySelector('#' + NS + '-pstatus');
+    nameIn.addEventListener('change', () => {
+      const name = nameIn.value.replace(/\s+/g, ' ').trim().slice(0, 30);
+      const say = (t) => { st.className = `${NS}-status err`; st.textContent = t; };
+      if (!name) { say('A preset needs a name.'); nameIn.value = p.name; return; }
+      if (name.toLowerCase() === 'all on' || sw.presets.some((x, i) => i !== presetTab && x.name.toLowerCase() === name.toLowerCase())) { say('There\u2019s already a preset called that.'); nameIn.value = p.name; return; }
+      p.name = name;
+      saveSwitch();
+      redraw();
+    });
+    m.querySelectorAll('[data-pid]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.pid;
+      const was = presetInUse() === presetTab;
+      p.off = b.getAttribute('aria-checked') === 'true' ? p.off.concat(id) : p.off.filter((x) => x !== id);
+      if (was) sw.off = offFor(p); // editing the preset in use: the change applies straight away
+      saveSwitch();
+      redraw();
+    }));
+    const ub = m.querySelector('[data-act="puse"]');
+    if (ub) ub.addEventListener('click', () => { usePreset(presetTab); redraw(); });
+    m.querySelector('[data-act="pdel"]').addEventListener('click', () => {
+      const box = m.querySelector('.' + NS + '-del');
+      box.innerHTML = `<span class="${NS}-confirm"><span>Delete ${esc(p.name)}?</span><button class="${NS}-btn sm danger" data-yes>Delete</button><button class="${NS}-btn sm" data-no>Cancel</button></span>`;
+      box.querySelector('[data-no]').addEventListener('click', redraw);
+      box.querySelector('[data-yes]').addEventListener('click', () => {
+        if (presetInUse() === presetTab) sw.off = []; // deleting the preset in use: back to All on
+        sw.presets.splice(presetTab, 1);
+        presetTab = Math.max(0, presetTab - 1);
+        saveSwitch();
+        if (sw.presets.length) redraw(); else { page = null; renderModal(); }
+      });
+    });
+    if (focusName) { nameIn.focus(); nameIn.select(); }
+  }
+
   function renderScripts() {
     const box = document.getElementById(NS + '-scripts');
     if (!box) return;
@@ -1628,7 +1793,7 @@
       </div>`;
     }).join('');
     // Key problems first, then updates, then the rest, each group by name.
-    const rank = (s) => { const st = evaluate(s).status; return ['low', 'nokey', 'bad'].includes(st) ? 0 : updateFor(s.id, s.version) && !updatingTo(s) ? 1 : 2; };
+    const rank = (s) => { if (isOff(s.id)) return 3; const st = evaluate(s).status; return ['low', 'nokey', 'bad'].includes(st) ? 0 : updateFor(s.id, s.version) && !updatingTo(s) ? 1 : 2; };
     const ids = Object.keys(seen).sort((a, b) => rank(seen[a]) - rank(seen[b]) || String(seen[a].name).localeCompare(String(seen[b].name)));
     const wire = () => {
       box.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openPage(b.dataset.open, '')));
@@ -1639,21 +1804,30 @@
       wire();
       return;
     }
-    box.innerHTML = pendingHTML + ids.map((id) => {
+    const reloadNote = switchWaiting() ? `<div class="${NS}-need"><div><b>Reload to finish switching.</b> Scripts switch on or off when a page loads.</div>
+      <div class="${NS}-row"><button class="${NS}-btn primary" data-reload>Reload</button></div></div>` : '';
+    box.innerHTML = pillsHTML() + reloadNote + pendingHTML + ids.map((id) => {
       const s = seen[id];
       const on = live.has(id);
-      return `<div class="${NS}-script">
+      const off = isOff(id);
+      // Off, or about to change at the next page load.
+      const swTag = off ? (on ? `<span class="${NS}-tag unk">Off after reload</span>` : `<span class="${NS}-tag">Off</span>`)
+        : stopped.has(id) ? `<span class="${NS}-tag unk">On after reload</span>` : '';
+      return `<div class="${NS}-script${off ? ' dim' : ''}">
         <span class="${NS}-dot${on ? ' on' : ''}" aria-label="${on ? 'Running on this page' : 'Not running on this page'}"></span>
         ${frogIcon(s, 34)}
         <div class="n">
           <div><b>${esc(s.name)}</b> <span class="${NS}-muted">${esc(s.version ? 'v' + s.version : '')}</span></div>
-          <div class="tags" style="margin-top:4px">${visibilityTag(s)}${keyTag(s)}</div>
+          <div class="tags" style="margin-top:4px">${visibilityTag(s)}${swTag}${off ? '' : keyTag(s)}</div>
         </div>
         <button class="${NS}-btn sm" data-open="${esc(id)}">Settings</button>
-        ${scriptUpdateStrip(s)}
+        ${off ? '' : scriptUpdateStrip(s)}
       </div>`;
     }).join('');
     wire();
+    box.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => { usePreset(Number(b.dataset.preset)); renderScripts(); }));
+    const ed = box.querySelector('[data-act="presets"]');
+    if (ed) ed.addEventListener('click', () => { const fresh = !sw.presets.length; page = { presets: true }; presetTab = Math.max(0, presetInUse()); renderPage(); if (fresh) { const n = document.getElementById(NS + '-pname'); if (n) { n.focus(); n.select(); } } });
   }
 
   function wireModal(m) {
@@ -1743,6 +1917,7 @@
   // ---------- start ----------
   function start() {
     priv = cleanPriv(readJSON(PRIV, {}));
+    if (sw.off.length && !(Date.now() - sw.seen < SEEN_MS)) saveSwitch(); // tell switched-off scripts Lily Pad is still here
     injectCSS();
     injectKit();
     applyAccent();
