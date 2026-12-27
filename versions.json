@@ -201,9 +201,9 @@
     },
     "fat-frog-filters": {
       "name": "Fat Frog Filters",
-      "version": "0.12.6",
+      "version": "0.12.7",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-filters.user.js",
-      "notes": "Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.",
+      "notes": "Filters can now be switched off in Lily Pad, on its own or as part of a preset. When it's off it does nothing on the page.",
       "description": "Hide and highlight races, hospital, bounty and auction rows with your own rules",
       "visibility": "public",
       "iconPath": "M28 58H92L68 81V98L52 90V81Z",
