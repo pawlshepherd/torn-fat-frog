@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Media
 // @namespace    fatfrog.torn.media
-// @version      0.9.5
+// @version      0.9.6
 // @description  Shows pictures, GIFs and YouTube links in Torn chat as previews you can open full screen, loads blocked pictures (like imgur in the UK) through DuckDuckGo's image proxy, and uploads pictures to your own ImgBB account. No Torn API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -15,7 +15,7 @@
 // @fatfrog-id   media
 // @fatfrog-icon M36 58H84a6 6 0 0 1 6 6V92a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6V64a6 6 0 0 1 6-6ZM38 91L52 77L62 87L69 80L82 91M77 68h0
 // @fatfrog-summary Pictures, GIFs and YouTube in chat, full-screen viewer, imgur fix, ImgBB uploads
-// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
+// @fatfrog-notes Lily Pad can now switch this script off, on its own or as part of a preset (Presets, in Lily Pad)
 // @fatfrog-page Everywhere
 // @fatfrog-key  none
 // @fatfrog-site proxy.duckduckgo.com | Loads chat previews and imgur pictures so they show where their site is blocked (can be turned off) | https://duckduckgo.com/privacy
@@ -78,6 +78,10 @@
     location.replace(PROXY + encodeURIComponent(location.href));
     return;
   }
+
+  // Lily Pad's on/off switch (and presets): when this script is switched off, do nothing else on Torn.
+  // (The imgur tab redirect above runs on imgur's own site, which can't see Lily Pad's switch.)
+  if (FatFrogSwitchedOff({ id: 'media', name: NAME, version: '0.9.6' })) return;
 
   // >>> fatfrog-client (copied from lib/fat-frog-hub-client.js by tools/build.js; don't edit here) >>>
   /* ------------------------------------------------------------------
@@ -1675,7 +1679,7 @@
   const hub = FatFrogHubClient({
     id: 'media',
     name: NAME,
-    version: '0.9.5',
+    version: '0.9.6',
     access: '',
     hasOwnKey: false,
     iconPath: MEDIA_ICON,
