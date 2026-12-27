@@ -428,9 +428,9 @@
     },
     "status": {
       "name": "Fat Frog Status",
-      "version": "0.9.3",
+      "version": "0.9.4",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-status.user.js",
-      "notes": "Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.",
+      "notes": "Lily Pad can now switch this script off, alone or as part of a preset (the on/off switch on its page in Lily Pad). It takes effect on the next page load.",
       "description": "Hides chosen status icons from your sidebar",
       "visibility": "public",
       "icon": "eye",

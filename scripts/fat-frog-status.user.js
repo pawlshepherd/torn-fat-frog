@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Status
 // @namespace    fatfrog.torn.status
-// @version      0.9.3
+// @version      0.9.4
 // @description  Hides chosen status icons (flying, hospital, jail, drug addiction, etc.) from your sidebar. Pick which ones from Lily Pad if installed, or this script's own settings pop-up. Pure CSS/DOM, no network requests, no API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   status
 // @fatfrog-icon eye
 // @fatfrog-summary Hides chosen status icons from your sidebar
-// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
+// @fatfrog-notes Lily Pad can now switch this script off, alone or as part of a preset (the on/off switch on its page in Lily Pad). It takes effect on the next page load.
 // @fatfrog-page Everywhere
 // @fatfrog-key none
 // @fatfrog-tos-storage Only locally (which icons you've hidden, and the names of icons it has seen on your sidebar)
@@ -62,7 +62,10 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.9.3';
+  // Lily Pad's on/off switch (and presets): when this script is switched off, do nothing else on the page.
+  if (FatFrogSwitchedOff({ id: 'status', name: 'Fat Frog Status', version: '0.9.4' })) return;
+
+  const VERSION = '0.9.4';
   const STORE_KEY = 'fatfrog:status:v1';
   const ICON_MIN = 1;
   const ICON_MAX = 91; // the ids are fixed/baked into Torn itself, not this script's own numbering
@@ -431,8 +434,35 @@
    *     }
    *   });
    *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
+   *
+   * Switching off: Lily Pad can switch a script off (and presets switch several at once). Make this the
+   * script's very first line, before it reads settings, adds styles or watches the page:
+   *
+   *   if (FatFrogSwitchedOff({ id: 'bust', name: 'Fat Frog Bust', version: '0.4.9' })) return;
+   *
+   * Same id, name and version as the FatFrogHubClient call. When the script is switched off it does
+   * nothing else on that page: the check only tells Lily Pad the script's version, so updates still
+   * show. Lily Pad only offers the on/off switch for scripts that make this check.
    *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
    * ------------------------------------------------------------------ */
+  // Lily Pad's on/off list. A function of its own (not part of FatFrogHubClient) so it can run first
+  // thing, even at document-start before Lily Pad has started. Reads one localStorage key, nothing else.
+  // The list only counts while Lily Pad is still about: it refreshes "seen" every 6 hours, so if
+  // Lily Pad is removed, switched-off scripts come back on by themselves within 7 days.
+  function FatFrogSwitchedOff(meta) {
+    FatFrogSwitchedOff.checked = true; // tells Lily Pad (through register) that this script can be switched off
+    const id = String((meta && meta.id) || '');
+    let sw = null;
+    try { sw = JSON.parse(localStorage.getItem('fatfrog:hub:switch')); } catch (e) { return false; }
+    if (!id || !sw || !Array.isArray(sw.off) || !sw.off.includes(id)) return false;
+    if (!(Date.now() - (Number(sw.seen) || 0) < 7 * 864e5)) return false;
+    const tell = () => document.dispatchEvent(new CustomEvent('fatfrog:hub:register', { detail: JSON.stringify({
+      id, name: String(meta.name || id), version: String(meta.version || ''), off: true }) }));
+    tell();                                                    // Lily Pad already running
+    document.addEventListener('fatfrog:hub:ready', tell);      // Lily Pad started after this script
+    return true;
+  }
+
   function FatFrogHubClient(meta) {
     const EV = 'fatfrog:hub:';
     const STORE = 'fatfrog:hub:v1';
@@ -665,6 +695,7 @@
       tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
       hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
       storage: Array.isArray(meta.storage) ? meta.storage : [],
+      switchable: !!FatFrogSwitchedOff.checked,
       siteWide: !!meta.siteWide,
       pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
     }) }));
@@ -844,7 +875,7 @@
       else openPanel();
     };
     // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-    const CLIENT_STAMP = '2026-12-23b';
+    const CLIENT_STAMP = '2026-12-27a';
     // Several scripts can carry different copies of this client. The newest copy wins: it replaces
     // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
     // leave the page with a broken button.
@@ -933,7 +964,7 @@
   const hub = FatFrogHubClient({
     id: 'status',
     name: 'Fat Frog Status',
-    version: '0.9.3', // keep in step with @version and VERSION above (tools/build.js checks this)
+    version: '0.9.4', // keep in step with @version and VERSION above (tools/build.js checks this)
     access: '',
     hasOwnKey: false,
     icon: 'eye',
