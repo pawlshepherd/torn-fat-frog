@@ -106,3 +106,39 @@ Each press of the Bust button makes exactly one bust, like Torn's own button.
 Run `node tools/build.js` from the repository root. The report's "LISTED WITHOUT A DETAILS PAGE" section names anything missing for each script. When a script no longer appears there, its Details page is complete.
 
 Don't push until pawl says so.
+
+## 6. Standalone scripts: show the same facts, without rebuilding them by hand (added 22 Dec 2026)
+
+Once a script has the header lines above, Lily Pad shows its page/key/ToS facts automatically on a **Details tab** - but only once Lily Pad is installed. Without Lily Pad, a player never sees that tab at all. The script's own settings must show the same facts there, without a second, hand-typed copy that could drift out of step.
+
+`lib/fat-frog-hub-client.js` (the client every public script carries, recopied automatically by `tools/build.js`) reads a `details` object off `meta` with the same facts as the header:
+
+```js
+const hub = FatFrogHubClient({
+  id: 'bust', name: 'Fat Frog Bust', version: '0.4.1',
+  // ...the usual fields...
+  details: {
+    pages: [{ name: 'Jail' }],                 // same list as the @fatfrog-page lines (no url needed)
+    key: { level: 'limited', optional: true, why: 'Reads your bust log...', selections: ['user.log'] },
+    tos: {                                      // word for word the five @fatfrog-tos-* lines
+      storage: 'Only locally (your recent busts, to work out the penalty)',
+      sharing: 'Nobody',
+      purpose: 'Public community tools (bust success chances)',
+      key: 'Not stored / Not shared (uses the Lily Pad key)',
+      level: 'Limited (optional; user.log)'
+    },
+    sites: []                                   // omit entirely if the script contacts no outside site
+  }
+});
+```
+
+The client exposes two ways to draw it, so any script's own settings style can use it without rebuilding anything:
+- `hub.renderDetails(el)` - appends a DOM "Details" section built with `hub.ui`, for scripts whose settings use that style. The client wraps long values itself, also inside Lily Pad's window, so no wrapper box or extra CSS is needed: just call `hub.renderDetails(box)` on the settings element.
+- `hub.detailsHtml(cssClass)` - the same content as one HTML string, for scripts that build their settings as a template string (pass one of the script's own CSS classes for spacing and color). Folders uses this one.
+
+**Show it only when there's no Lily Pad Details tab to duplicate**: in the settings the script draws itself when Lily Pad isn't installed, not in the page Lily Pad asked it to draw.
+
+**Checklist for a script:**
+1. Copy the `details` values **word for word** from its `@fatfrog-page`, `@fatfrog-key*`, `@fatfrog-site` and `@fatfrog-tos-*` header lines. If one changes, change both.
+2. Don't also state its page, key use or Terms of Service in hand-written text elsewhere in the settings.
+3. Run `node tools/build.js`, then `node tools/build.js --check`, which should come back clean.

@@ -247,15 +247,12 @@
   }
 
   // The order the tiles are drawn in, grouped by kind of icon rather than by Torn's own id numbers
-  // (which follow no grouping). It follows the arrangement pawl gave from TornTools' "Hidden Sidebar
-  // Icons" list (a picture grid), with each picture matched to its Torn icon id by comparing it with
-  // this script's own id-ordered grid. Only the order is used: no code, text or artwork.
-  // Rows of the reference list, for reading:
+  // (which follow no grouping). Rows, for reading:
   //   presence, gender, leaf, stars, ID card, sun | married, badge, job briefcases |
   //   fists, bricks, education, banks | money and trading icons, book, globe, racing |
   //   racing, maps, target, gavels, hospital beds | jail, warning, skull, drugs (bottles, needles) |
   //   needles, cannabis, brains | brains, radiation, tax notices.
-  // Four icons aren't in that list (it predates them) and are placed beside their closest match:
+  // Four newer icons are placed beside their closest match:
   // 14 (dartboard) after 13 (target), 88 (dollar chip) after 28 (dollar coin), 69 and 77 at the end.
   // Any id ever missing from this list is still drawn, after the rest, so nothing can disappear.
   const DISPLAY_ORDER = [

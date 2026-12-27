@@ -8,13 +8,14 @@ Scripts connect by pasting in the `FatFrogHubClient()` helper from `lib/fat-frog
 - `localStorage["fatfrog:hub:scripts"]`: the list of scripts that have connected
 - `localStorage["fatfrog:hub:latest"]`: the last downloaded version list `{checked, scripts, error}`
 - `localStorage["fatfrog:hub:alert"]`: remembers when the user hid the alert bar for a day
+- `localStorage["fatfrog:hub:switch"]`: scripts switched off in Lily Pad `{off: [ids], presets: [{name, off: [ids]}], seen: time}` (see "Switching scripts off")
 - `<html data-fatfroghub="version">`: set while the hub is running
 
 ## Events (all on `document`, detail is a JSON string)
 | Event | Sent by | Detail |
 |---|---|---|
 | `fatfrog:hub:ready` | hub when it starts | `{version}` |
-| `fatfrog:hub:register` | script | `{id, name, version, hasSettings, tabs: [{id, label}], icon, iconPath (symbol drawing), visibility: 'public'\|'private'\|'invite', audience, access: 'public'\|'minimal'\|'limited'\|'full', selections: {category: [selection]}, reason, hasOwnKey, keyOptional, keyUse: 'shared'\|'own'\|'none', siteWide, pageUrl, pageName}` |
+| `fatfrog:hub:register` | script | `{id, name, version, hasSettings, tabs: [{id, label}], icon, iconPath (symbol drawing), visibility: 'public'\|'private'\|'invite', audience, access: 'public'\|'minimal'\|'limited'\|'full', selections: {category: [selection]}, reason, hasOwnKey, keyOptional, keyUse: 'shared'\|'own'\|'none', siteWide, pageUrl, pageName, storage: [keys to back up], switchable}`; a script that is switched off sends only `{id, name, version, off: true}` |
 | `fatfrog:hub:changed` | hub | settings without the key, plus `hasKey`, `keySource` and `keyLevel` |
 | `fatfrog:hub:open` | anyone | opens the hub; with `{id, tab}` it opens that script's settings page; with `{page: 'this'}` it opens "This page" |
 | `fatfrog:hub:render-settings` | hub | `{id, tab, mount}`; the script draws that tab into the element with id `mount` |
@@ -33,7 +34,7 @@ Scripts connect by pasting in the `FatFrogHubClient()` helper from `lib/fat-frog
 
 ## Update check
 - **How it downloads (hub 0.13.0):** Torn's page rules (Content Security Policy `connect-src`) only allow Torn, api.torn.com and some ad/analytics sites, so a plain `fetch()` to GitHub is always blocked; it never worked before 0.13.0. The hub now uses the script app's own download tool: `GM.xmlHttpRequest`, then `GM_xmlhttpRequest` (Tampermonkey, Ultimata), then `PDA_httpGet` (Torn PDA), with `fetch()` only as a last resort. The header has `@grant GM_xmlhttpRequest`, `@grant GM.xmlHttpRequest`, `@grant unsafeWindow` and `@connect raw.githubusercontent.com`. Because of the grants, Tampermonkey runs the hub in its sandbox. Events and `localStorage` are unaffected, and `window.FatFrogHub` is put on the page window via `unsafeWindow` (with `cloneInto` on Firefox). The status line says which tool worked, or "blocked by Torn's page rules".
-- Once a day, and only if the user hasn't turned it off, the hub downloads `versions.json` from `https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/versions.json`. It is read-only: nothing about the user is sent.
+- Every 6 hours, and only if the user hasn't turned it off, the hub downloads `versions.json` from `https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/versions.json`. It is read-only: nothing about the user is sent.
 - `versions.json` format: `{ "scripts": { "<script id>": { "name", "version", "install", "notes", "description", "iconPath", "icon", "visibility": "public" } } }`. The hub's own id is `fat-frog-hub`. Each other script's id must match the `id` it sends to `FatFrogHubClient()`.
 - `install` links are only shown if they point to greasyfork.org, update.greasyfork.org, github.com or raw.githubusercontent.com.
 - When an update is available, the menu frog turns blue. If there is a key problem, it turns red instead. The hub header and the script's row show an "Update to vX" link.
@@ -55,12 +56,27 @@ See `brand/`. The hub mark is the frog tile with a white dashboard symbol. On To
 - Folders already does this: when working out a folder's alert dot it also looks for the attribute, re-checking on `data-fatfrog-alert` changes and on `fatfrog:hub:status`. Torn's own green and blue alerts take priority; red only ever comes from the hub.
 
 ## Script settings (one set of settings, two places)
-- A script describes its settings once: `settings: { tabs: [{id, label}], render(tabId, el) }` in `FatFrogHubClient()`. `render` draws one tab into `el`, either with the `hub.ui` building blocks (`group`, `toggle`, `number`, `select`, `choice`, `text`, `button`, `note`) or with any custom content, such as the attack suite's sequence editor.
+- A script describes its settings once: `settings: { tabs: [{id, label}], render(tabId, el) }` in `FatFrogHubClient()`. `render` draws one tab into `el`, either with the `hub.ui` building blocks (`group`, `toggle`, `number`, `select`, `choice`, `text`, `button`, `note`) or with any custom content, such as a list the player can reorder.
 - **Hub installed:** the hub's Settings button, and the script's own shortcuts via `hub.openSettings()`, open a page inside the hub. It has a back arrow, the script's name and its tabs. The hub sends `render-settings` for each tab and the script draws into it. Every installed script has a Settings page (hub 0.11.0+), even when it isn't running on the current page; the bottom of that page shows "In the hub" details and, when the script isn't running here, "Remove from this list" (asks first). When the script isn't running on this page, its settings page says so and, if the script sent `pageUrl` (a `https://www.torn.com/` address, client `2026-12-10c`+), shows a **Go to <pageName>** button linking there.
 - **Script alone:** `hub.openSettings()` opens the script's own pop-up, with the same tabs and the same content.
 - **Look:** both use the Fat Frog style kit (`.ffs` classes such as `ffs-row`, `ffs-switch`, `ffs-seg`, `ffs-tabs`). The client injects it as `fatfrog-kit-css-v1`. The hub has its own copy scoped to `#ffh-modal`, so it wins over the hub's style shield. **Keep the two copies in step** (`tools/build.js` does this).
 - Scripts save their own settings as they change, in their own storage. The hub only provides the frame.
-- For a working example, see any current script: Reviver (two plain tabs), Filters (many tabs with custom content) or Russian Roulette (optional key). Fat Frog Demo was removed on 11 Dec 2026.
+- For a working example, see any current script: Medical (one tab), Filters (many tabs with custom content) or Russian Roulette (optional key). Fat Frog Demo was removed on 11 Dec 2026.
+
+## Switching scripts off (client `2026-12-27a`, Lily Pad 0.14.9)
+- Lily Pad can switch a script off, on its own or with a preset (a name and the scripts it switches off; "All on" is built in). Changes take effect on the next page load.
+- A script supports this by making the check its very first line, right after `'use strict';`, before it reads settings, adds styles or watches the page:
+  `if (FatFrogSwitchedOff({ id: 'bust', name: 'Fat Frog Bust', version: '0.4.9' })) return;`
+  Use the same id, name and version as its `FatFrogHubClient()` call. Having the client in the file isn't enough: without this line the script can't be switched off.
+- A switched-off script does nothing on the page except send Lily Pad its name and version (`off: true`), so updates still show.
+- Lily Pad offers the switch only for scripts that make the check (`switchable`). Presets leave other scripts on.
+- Lily Pad refreshes `seen` every 6 hours while something is off. If Lily Pad is removed, switched-off scripts come back on by themselves within 7 days.
+
+## Backing up settings (client `2026-12-23b`, Lily Pad 0.14.6)
+- Lily Pad can export every script's settings as text and import them again. Everything stays on the player's device.
+- A script lists its saved settings in `storage`: `localStorage` keys, or `{key, omit: [fields]}` when a saved object holds something that must never be exported or overwritten.
+- **Never list API keys or caches.** If an own API key is saved inside a settings object, name that field in `omit`; on import it keeps the value it has on that device.
+- At most 10 keys per script, and keys starting with `fatfrog:hub:` are refused. A script without `storage` is left out of backups.
 
 ## Script list, visibility and frog icons
 - **Your scripts:** every script that has connected on this device, each shown with its frog icon. Private (faction-only) and invite-only scripts show a tag: "🔒 Private · <audience>" or "🔑 Invite only".

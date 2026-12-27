@@ -1826,8 +1826,7 @@
     // pagination code finds its bars by class and would count the copy; it's styled by copying the
     // original's computed look instead. Torn first draws every page link and then hides some to fit the
     // screen (attribute changes, which the page watcher ignores), so each bar gets its own watcher.
-    // Adapted from pawl's RW Auction Profit. Off by default; it doesn't look for that script's copy, so with both
-    // switched on you'd see two (switch one off).
+    // Off by default. If another script also adds a copy, you'd see two (switch one off).
     const pagWatched = new WeakSet();
     let pagTimer = null, pagResizeHooked = false;
     const PAG_PROPS = ['display', 'position', 'float', 'clear', 'box-sizing', 'min-width', 'min-height', 'max-width',
