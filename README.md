@@ -18,6 +18,7 @@ Start with **Lily Pad**, the jumping-off point for every Fat Frog script: one pl
 | Fat Frog Chain | Up to three alerts, on screen and by sound, before your faction's chain runs out | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-chain.user.js) |
 | Fat Frog Filters | Hide and highlight races, hospital, bounty and auction rows with your own rules | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-filters.user.js) |
 | Fat Frog Folders | Groups the mobile menu into folders | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-folders.user.js) |
+| Fat Frog Gym | One button for training: keeps your stat ratio, picks the best gym and offers new ones (optional key) | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-gym.user.js) |
 | Fat Frog Media | Pictures, GIFs and YouTube in chat, full-screen viewer, imgur fix, ImgBB uploads | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-media.user.js) |
 | Fat Frog Medical | Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-medical.user.js) |
 | Fat Frog Panic | One-click cash deposits and an attack-aware panic button | [Install](https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-panic.user.js) |
