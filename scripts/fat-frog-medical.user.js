@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Medical
 // @namespace    fatfrog.torn.medical
-// @version      0.2.7
+// @version      0.2.8
 // @description  A Medical bar on the Items and Faction Armoury pages: one press uses the next medical item for a Full Heal or a Med Out, choosing the mix that costs the least medical cooldown. Needs a Minimal API key (perks, cooldowns, life, status, inventory).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/item.php*
@@ -14,7 +14,7 @@
 // @fatfrog-id   medical
 // @fatfrog-icon M50 60H70V72H82V88H70V100H50V88H38V72H50Z
 // @fatfrog-summary Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown
-// @fatfrog-notes Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.
+// @fatfrog-notes Medical can now be switched off in a Lily Pad preset. When it's off, it does nothing on the page.
 // @fatfrog-page            Items | https://www.torn.com/item.php
 // @fatfrog-page            Faction Armoury | https://www.torn.com/factions.php?step=your#/tab=armoury
 // @fatfrog-key             minimal
@@ -56,8 +56,10 @@
 
 (function () {
     'use strict';
+    // Switched off in a Lily Pad preset: do nothing else on this page (still reports name and version for updates).
+    if (FatFrogSwitchedOff({ id: 'medical', name: 'Fat Frog Medical', version: '0.2.8' })) return;
 
-    const VERSION = '0.2.7'; // keep in step with @version and the version given to FatFrogHubClient below
+    const VERSION = '0.2.8'; // keep in step with @version and the version given to FatFrogHubClient below
     const SETTINGS_KEY = 'fatfrog:medical:settings';
     const CACHE_KEY = 'fatfrog:medical:cache';
     const OWN_KEY = 'fatfrog:medical:own-key';
@@ -164,8 +166,35 @@
      *     }
      *   });
      *   hub.openSettings();                              // opens this script's settings (hub page or shared pop-up)
+     *
+     * Switching off: Lily Pad can switch a script off (and presets switch several at once). Make this the
+     * script's very first line, before it reads settings, adds styles or watches the page:
+     *
+     *   if (FatFrogSwitchedOff({ id: 'bust', name: 'Fat Frog Bust', version: '0.4.9' })) return;
+     *
+     * Same id, name and version as the FatFrogHubClient call. When the script is switched off it does
+     * nothing else on that page: the check only tells Lily Pad the script's version, so updates still
+     * show. Lily Pad only offers the on/off switch for scripts that make this check.
      *   const key = hub.key(mySettings.apiKey);          // own key wins, then hub key; never Torn PDA's own
      * ------------------------------------------------------------------ */
+    // Lily Pad's on/off list. A function of its own (not part of FatFrogHubClient) so it can run first
+    // thing, even at document-start before Lily Pad has started. Reads one localStorage key, nothing else.
+    // The list only counts while Lily Pad is still about: it refreshes "seen" every 6 hours, so if
+    // Lily Pad is removed, switched-off scripts come back on by themselves within 7 days.
+    function FatFrogSwitchedOff(meta) {
+      FatFrogSwitchedOff.checked = true; // tells Lily Pad (through register) that this script can be switched off
+      const id = String((meta && meta.id) || '');
+      let sw = null;
+      try { sw = JSON.parse(localStorage.getItem('fatfrog:hub:switch')); } catch (e) { return false; }
+      if (!id || !sw || !Array.isArray(sw.off) || !sw.off.includes(id)) return false;
+      if (!(Date.now() - (Number(sw.seen) || 0) < 7 * 864e5)) return false;
+      const tell = () => document.dispatchEvent(new CustomEvent('fatfrog:hub:register', { detail: JSON.stringify({
+        id, name: String(meta.name || id), version: String(meta.version || ''), off: true }) }));
+      tell();                                                    // Lily Pad already running
+      document.addEventListener('fatfrog:hub:ready', tell);      // Lily Pad started after this script
+      return true;
+    }
+
     function FatFrogHubClient(meta) {
       const EV = 'fatfrog:hub:';
       const STORE = 'fatfrog:hub:v1';
@@ -398,6 +427,7 @@
         tabs: tabs.map((t) => ({ id: String(t.id), label: String(t.label) })),
         hasSettings: !!settings || typeof meta.onOpenSettings === 'function',
         storage: Array.isArray(meta.storage) ? meta.storage : [],
+        switchable: !!FatFrogSwitchedOff.checked,
         siteWide: !!meta.siteWide,
         pageUrl: String(meta.pageUrl || ''), pageName: String(meta.pageName || '')
       }) }));
@@ -577,7 +607,7 @@
         else openPanel();
       };
       // Which client drew the button, for fault-finding (shown by the Fat Frog Diagnose tool).
-      const CLIENT_STAMP = '2026-12-23b';
+      const CLIENT_STAMP = '2026-12-27a';
       // Several scripts can carry different copies of this client. The newest copy wins: it replaces
       // a button drawn by an older one (no stamp counts as oldest), so one out-of-date script can't
       // leave the page with a broken button.
@@ -665,7 +695,7 @@
     const hub = FatFrogHubClient({
         id: 'medical',
         name: 'Fat Frog Medical',
-        version: '0.2.7',
+        version: '0.2.8',
         access: 'minimal',
         selections: { user: ['perks', 'cooldowns', 'bars', 'profile', 'inventory'] },
         reason: 'Reads your medical items, effectiveness and life regeneration perks, life, hospital time and medical cooldown', // same words as @fatfrog-key-why

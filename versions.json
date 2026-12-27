@@ -323,9 +323,9 @@
     },
     "medical": {
       "name": "Fat Frog Medical",
-      "version": "0.2.7",
+      "version": "0.2.8",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-medical.user.js",
-      "notes": "Lily Pad can now back up this script's settings and restore them on another device (Back up settings, in Lily Pad). API keys are never included.",
+      "notes": "Medical can now be switched off in a Lily Pad preset. When it's off, it does nothing on the page.",
       "description": "Full Heal and Med Out buttons on the Items and Armoury pages, using the least medical cooldown",
       "visibility": "public",
       "iconPath": "M50 60H70V72H82V88H70V100H50V88H38V72H50Z",
