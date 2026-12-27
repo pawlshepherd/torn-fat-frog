@@ -243,9 +243,9 @@
     },
     "folders": {
       "name": "Fat Frog Folders",
-      "version": "0.9.5",
+      "version": "0.9.6",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-folders.user.js",
-      "notes": "No visible change - carries the latest shared Fat Frog client so it stays in step with Lily Pad and the other scripts.",
+      "notes": "Can now be switched off from Lily Pad (on its own, or as part of a preset).",
       "description": "Groups the mobile menu into folders",
       "visibility": "public",
       "icon": "folders",

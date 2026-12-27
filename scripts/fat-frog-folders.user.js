@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Folders
 // @namespace    fatfrog.torn.fat-frog-folders
-// @version      0.9.5
+// @version      0.9.6
 // @author       pawl [1821105], with claude.ai
 // @description  Groups the mobile "Topbar (legacy)" menu buttons into labelled folders, adds custom Torn links, set up from a folder or button's own long-press menu (shown in Lily Pad if installed, or on the General settings page if not). Uses Torn's own buttons, so badges and alerts keep working. Connects to Lily Pad. No network requests.
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   folders
 // @fatfrog-icon folders
 // @fatfrog-summary Groups the mobile menu into folders
-// @fatfrog-notes No visible change - carries the latest shared Fat Frog client so it stays in step with Lily Pad and the other scripts.
+// @fatfrog-notes Can now be switched off from Lily Pad (on its own, or as part of a preset).
 // @fatfrog-page            Everywhere
 // @fatfrog-key             none
 // @fatfrog-tos-storage     Only locally (your folders, links and layout choices, in this browser)
@@ -39,7 +39,10 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.9.5';
+  // Lily Pad's on/off switch (and presets): when this script is switched off, do nothing else on the page.
+  if (FatFrogSwitchedOff({ id: 'folders', name: 'Fat Frog Folders', version: '0.9.6' })) return;
+
+  const VERSION = '0.9.6';
   const CFG_KEY = 'tmbg-config-v1';
   const KNOWN_KEY = 'tmbg-known-v1';
   const SCROLL_KEY = 'tmbg-scroll';
@@ -2294,7 +2297,7 @@
   const hub = FatFrogHubClient({
     id: 'folders',
     name: 'Fat Frog Folders',
-    version: '0.9.5',
+    version: '0.9.6',
     access: '',
     reason: "Doesn't use an API key; works only from the page you're viewing",
     hasOwnKey: false,
