@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Chain
 // @namespace    fatfrog.torn.chain
-// @version      0.1.7
+// @version      0.1.8
 // @description  Chain alerts on every Torn page: up to three warnings before your faction's chain runs out, each with its own time and number of pings. On-screen alerts, sound, or both. Phones need a Public API key; desktop works without one.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   chain
 // @fatfrog-icon M54 90H41A13 13 0 0 1 41 64H54M66 64H79A13 13 0 0 1 79 90H66M48 77H72
 // @fatfrog-summary Up to three alerts, on screen and by sound, before your faction's chain runs out
-// @fatfrog-notes First public test version: up to three chain alerts by sound and on screen. Shares its bar with Fat Frog Alerts. For testing, the bar always shows and stays on screen as you scroll.
+// @fatfrog-notes Each alert can now have its own sound. The bar only shows while a chain is running, and stays on screen as you scroll while alerts are on.
 // @fatfrog-page Everywhere
 // @fatfrog-key public optional
 // @fatfrog-key-why Reads your faction's chain timer where Torn's page doesn't show it, as on phones
@@ -42,9 +42,9 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'chain', name: 'Fat Frog Chain', version: '0.1.7' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'chain', name: 'Fat Frog Chain', version: '0.1.8' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.1.7'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.1.8'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogChain) return; // one copy per page
   root.dataset.fatfrogChain = VERSION;
@@ -55,7 +55,6 @@
   const OWN_KEY = 'fatfrog:chain:own-key';
   const SEC = 1000, MIN = 60 * SEC, HOUR = 60 * MIN;
   const FULL = 300;   // a hit puts the timer back to 5 minutes
-  const ALWAYS_SHOW = true; // TESTING ONLY: keeps the bar up, and on screen, with no chain or alerts off. Set to false to revert.
   const WAR = 'https://www.torn.com/factions.php?step=your#/war/rank';
   const BEAT = 0.5;   // seconds from one ping to the next, and from one flash to the next
   const LATEST = 285; // the earliest warning that can be set, in seconds left
@@ -90,13 +89,13 @@
       on: s.on === true,
       sound: s.sound !== false,
       link: s.link !== false,
-      tone: Object.keys(SOUNDS).includes(s.tone) ? s.tone : 'ping',
       volume: VOLUMES[s.volume] ? s.volume : 'medium',
       visual: VISUALS.some(([v]) => v === s.visual) ? s.visual : 'full',
       min: clamp(s.min, 1, 100000, 10),
       alerts: DEFAULTS.map((d, i) => {
         const a = obj(saved[i]);
-        return { on: typeof a.on === 'boolean' ? a.on : d.on, sec: clamp(a.sec, 5, LATEST, d.sec), pings: clamp(a.pings, 0, 5, d.pings) };
+        return { on: typeof a.on === 'boolean' ? a.on : d.on, sec: clamp(a.sec, 5, LATEST, d.sec), pings: clamp(a.pings, 0, 5, d.pings),
+          tone: [a.tone, s.tone, 'ping'].find((t) => Object.keys(SOUNDS).includes(t)) }; // s.tone: the one sound for all alerts in 0.1.5 to 0.1.7
       })
     };
   }
@@ -708,7 +707,7 @@
   const hub = FatFrogHubClient({
     id: 'chain',
     name: 'Fat Frog Chain',
-    version: '0.1.7',
+    version: '0.1.8',
     access: 'public',
     selections: { faction: ['chain'] },
     reason: 'Reads your faction\'s chain timer where Torn\'s page doesn\'t show it, as on phones',
@@ -892,21 +891,21 @@
     if (!owed || !audible()) return;
     const o = owed;
     owed = null;
-    if (Date.now() < o.until) { play(o.pings); if (o.color) flash(o.color, o.pings); }
+    if (Date.now() < o.until) { play(o.pings, o.tone); if (o.color) flash(o.color, o.pings); }
   }
-  function ring(pings, color) {
+  function ring(pings, tone, color) {
     if (!pings) return;
     wakeAudio();
-    if (audible()) play(pings); else owed = { pings, color, until: Date.now() + 5 * SEC };
+    if (audible()) play(pings, tone); else owed = { pings, tone, color, until: Date.now() + 5 * SEC };
   }
-  function play(pings) {
+  function play(pings, tone) {
     if (ringing) { try { ringing.gain.cancelScheduledValues(0); ringing.gain.value = 0; } catch (e) { /* already gone */ } }
     const out = audio.createGain();
     out.gain.value = VOLUMES[S.volume];
     out.connect(audio.destination);
     ringing = out;
     const start = audio.currentTime + 0.05; // the flash takes the same 0.05 s to reach full brightness
-    for (let i = 0; i < pings; i++) strike(audio, out, start + i * BEAT, SOUNDS[S.tone][1]);
+    for (let i = 0; i < pings; i++) strike(audio, out, start + i * BEAT, SOUNDS[tone][1]);
   }
   function strike(ctx, out, at, tones) {
     tones.forEach(([hz, level, length, wave, wait, to]) => {
@@ -938,7 +937,7 @@
   let demo = null; // { alert, until } from a Test button
   function alarm(a, test) {
     const color = S.visual === 'full' ? colorOf(a) : '';
-    if (S.sound || test) ring(a.pings, color);
+    if (S.sound || test) ring(a.pings, a.tone, color);
     if (color) flash(color, Math.max(1, a.pings));
   }
   function check(c) {
@@ -1048,7 +1047,7 @@
 
   // The bar: only while a chain runs. Same place as the other Fat Frog bars, never on the attack screen,
   // where something appearing could move a button under your finger.
-  let bar = null, row = null, own = null, menu = false, barSig = '', stuck = false;
+  let bar = null, row = null, own = null, menu = false, barSig = '', stuck = false, chaining = false;
   // Fat Frog Alerts, when it's running too, puts its chips in this bar's slot, so there's one bar and one cog.
   const shared = () => !!root.dataset.fatfrogAlertsShares;
   const settingsOf = (id) => {
@@ -1065,7 +1064,7 @@
   // height, so nothing on the page moves.
   function stick() {
     if (!bar) return;
-    const at = bar.isConnected && (S.on || ALWAYS_SHOW) ? bar.getBoundingClientRect() : null;
+    const at = bar.isConnected && S.on && chaining ? bar.getBoundingClientRect() : null;
     const now = !!at && at.top < 0;
     if (now !== stuck) { stuck = now; row.classList.toggle('stuck', now); }
     const left = now ? at.left + 'px' : '', width = now ? at.width + 'px' : '';
@@ -1075,9 +1074,9 @@
   function drawBar(p, c) {
     const h = host();
     const alone = !hub.installed();
-    const running = !!c && c.count >= S.min;
+    const running = chaining = !!c && c.count >= S.min;
     // Without Lily Pad the bar stays with nothing to say, as it holds the only way to the settings.
-    if (!h || attacking() || (!running && !alone && !ALWAYS_SHOW)) { if (bar) bar.remove(); stick(); return; }
+    if (!h || attacking() || (!running && !alone)) { if (bar) bar.remove(); stick(); return; }
     const left = running && c.end ? leftOf(c) : null;
     const key = apiKey();
     // Alerts are on but can't work here: say so instead of staying silent.
@@ -1091,7 +1090,7 @@
     if (!bar) { bar = el('div'); bar.id = 'fatfrog-chain'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Fat Frog Chain'); row = el('div', 'ffch-row'); own = el('div', 'ffch-own'); const slot = el('div', 'ffch-slot'); slot.id = 'fatfrog-bar-slot'; row.append(own, slot); bar.append(row); }
     // Sharing: hits and timer go on the switch itself, to leave room for the chips. Text beside it only when something's wrong.
     const pill = !both ? (S.on ? 'Alerts on' : 'Alerts off') : running && !problem ? text.split(' · ').slice(0, 2).join(' · ') : running ? 'Chain ' + count(c.count) : 'Chain';
-    const beside = !both ? text : problem === 'error' ? text : running ? (problem ? '' : text.split(' · ').slice(c.end && (S.on || c.src !== 'api') ? 2 : 1).join(' · ')) : ALWAYS_SHOW ? text : '';
+    const beside = !both ? text : problem === 'error' ? text : running ? (problem ? '' : text.split(' · ').slice(c.end && (S.on || c.src !== 'api') ? 2 : 1).join(' · ')) : '';
     const shape = [running, S.on, problem, both, menu, !!beside].join('|');
     const sig = [shape, pill, beside].join('|');
     if (sig !== barSig) {
@@ -1107,7 +1106,7 @@
         if (menu) {
           parts.push(button('ffch-b', 'Chain settings', () => settingsOf('chain')), button('ffch-b', 'Alerts settings', () => settingsOf('alerts')), button('ffch-b', 'Cancel', () => { menu = false; tick(); }));
         } else {
-          if (running || ALWAYS_SHOW) {
+          if (running) {
             const b = button('ffch-b ffch-sw' + (S.on ? ' on' : ''), '', toggle, 'Chain alerts');
             if (both) b.innerHTML = bell(S.on);
             b.append(el('span', 'ffch-pill', pill));
@@ -1124,9 +1123,10 @@
     if (bar.parentElement !== h) h.insertBefore(bar, h.firstChild);
     stick();
   }
+  const sample = () => (live().find((a) => a.pings) || S.alerts[0]).tone;
   function toggle() {
     const on = !S.on;
-    if (on && S.sound) ring(1); // one ping, so you hear that sound works
+    if (on && S.sound) ring(1, sample()); // one ping, so you hear that sound works
     save({ on });
     redrawSettings();
   }
@@ -1160,15 +1160,15 @@
           at.querySelector('input').value = S.alerts[i].sec;
         } });
         card.append(at,
-          ui.select({ label: 'Pings', options: [[0, 'Silent'], [1, '1 ping'], [2, '2 pings'], [3, '3 pings'], [4, '4 pings'], [5, '5 pings']], value: a.pings, onChange: (v) => saveAlert(i, { pings: Number(v) }) }),
+          ui.select({ label: 'Pings', options: [[0, 'Silent'], [1, '1 ping'], [2, '2 pings'], [3, '3 pings'], [4, '4 pings'], [5, '5 pings']], value: a.pings, onChange: (v) => { saveAlert(i, { pings: Number(v) }); if (document.activeElement) document.activeElement.blur(); redrawSettings(); } }),
+          ...(S.sound && a.pings ? [ui.select({ label: 'Sound', hint: 'Plays once when you pick it.', options: Object.keys(SOUNDS).map((k) => [k, SOUNDS[k][0]]), value: a.tone, onChange: (v) => { saveAlert(i, { tone: v }); ring(1, v); } })] : []),
           ui.button({ label: 'Try it', text: 'Test', onClick: () => { const t = S.alerts[i]; demo = { alert: t, until: Date.now() + 3 * SEC }; alarm(t, S.sound); tick(); } }));
       }
       box.append(card);
     });
     box.append(ui.group('Sound'),
       ui.toggle({ label: 'Play sounds', hint: 'After opening a page, some browsers need one tap on it before they allow sound.', value: S.sound, onChange: (v) => { save({ sound: v }); redrawSettings(); } }));
-    if (S.sound) box.append(ui.select({ label: 'Sound', hint: 'Plays once when you pick it.', options: Object.keys(SOUNDS).map((k) => [k, SOUNDS[k][0]]), value: S.tone, onChange: (v) => { save({ tone: v }); ring(1); } }),
-      ui.choice({ label: 'Volume', options: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], value: S.volume, onChange: (v) => { save({ volume: v }); ring(1); } }));
+    if (S.sound) box.append(ui.choice({ label: 'Volume', options: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], value: S.volume, onChange: (v) => { save({ volume: v }); ring(1, sample()); } }));
     box.append(ui.group('On screen'),
       ui.choice({ label: 'Show', hint: 'The banner counts down until someone hits. Edges flash once per ping.', options: VISUALS, value: S.visual, onChange: (v) => { save({ visual: v }); redrawSettings(); } }),
       ...(S.visual === 'off' ? [] : [ui.toggle({ label: 'Tap the banner for the war page', hint: 'Opens your faction\'s ranked war page. Off: taps go through the banner. Never on the attack screen.', value: S.link, onChange: (v) => save({ link: v }) })]),

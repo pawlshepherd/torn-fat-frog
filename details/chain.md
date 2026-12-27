@@ -5,7 +5,7 @@ Chain warns you before your faction's chain runs out, on every Torn page and on 
 - **A countdown banner** in yellow, orange, then red, which goes away as soon as someone hits. Tap it to open your faction's ranked war page (you can turn that off, and it never happens on the attack screen)
 - **Flashing screen edges**, once per ping
 - **An on/off switch** at the top of the page while a chain is running
-- **Seven sounds**: ping, bell, chime, beep, drop, siren and croak
+- **Seven sounds**, a different one for each alert if you like: ping, bell, chime, beep, drop, siren and croak
 - Sound and on-screen alerts can each be turned off, and every alert has a Test button
 
 ## How to use

@@ -168,9 +168,9 @@
     },
     "chain": {
       "name": "Fat Frog Chain",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-chain.user.js",
-      "notes": "First public test version: up to three chain alerts by sound and on screen. Shares its bar with Fat Frog Alerts. For testing, the bar always shows and stays on screen as you scroll.",
+      "notes": "Each alert can now have its own sound. The bar only shows while a chain is running, and stays on screen as you scroll while alerts are on.",
       "description": "Up to three alerts, on screen and by sound, before your faction's chain runs out",
       "visibility": "public",
       "iconPath": "M54 90H41A13 13 0 0 1 41 64H54M66 64H79A13 13 0 0 1 79 90H66M48 77H72",
