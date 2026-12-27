@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Panic
 // @namespace    fatfrog.torn.panic
-// @version      0.9.4
+// @version      0.9.5
 // @description  One-click cash deposit to Ghost Trade / Faction / Company / Private Island vaults, with an attack-aware full-screen panic catcher (configurable thresholds), a collapsible edge-docked control cluster and an optional desktop keybind. Settings live in Lily Pad (the Fat Frog hub) if installed, or this script's own pop-up. All actions are user-initiated; no non-API network requests are ever made by this script, and it never uses an API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   panic
 // @fatfrog-icon M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100
 // @fatfrog-summary One-click cash deposits and an attack-aware panic button
-// @fatfrog-notes Quieter on the page: Panic's button no longer rewrites itself when nothing has changed, and a second copy of Panic loaded on the same page stands down.
+// @fatfrog-notes Lily Pad can now switch Panic on and off (and include it in presets). When it's off, Panic does nothing on the page.
 // @fatfrog-page Everywhere
 // @fatfrog-key none
 // @fatfrog-tos-storage Only locally (your settings and Ghost trade ID, in this browser)
@@ -38,6 +38,9 @@
 
 (function () {
     'use strict';
+
+    // Lily Pad's on/off switch (and presets): when this script is switched off, do nothing else on the page.
+    if (FatFrogSwitchedOff({ id: 'panic', name: 'Fat Frog Panic', version: '0.9.5' })) return;
 
     // Run once per page: if this script is loaded twice, the second copy stands down.
     if (document.documentElement.dataset.fatfrogPanicLoaded) return;
@@ -1823,7 +1826,7 @@
     const hub = FatFrogHubClient({
         id: 'panic',
         name: 'Fat Frog Panic',
-        version: '0.9.4',
+        version: '0.9.5',
         access: '',
         reason: "Doesn't use an API key; deposits cash with the buttons already on the page you're viewing",
         hasOwnKey: false,

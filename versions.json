@@ -365,9 +365,9 @@
     },
     "panic": {
       "name": "Fat Frog Panic",
-      "version": "0.9.4",
+      "version": "0.9.5",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-panic.user.js",
-      "notes": "Quieter on the page: Panic's button no longer rewrites itself when nothing has changed, and a second copy of Panic loaded on the same page stands down.",
+      "notes": "Lily Pad can now switch Panic on and off (and include it in presets). When it's off, Panic does nothing on the page.",
       "description": "One-click cash deposits and an attack-aware panic button",
       "visibility": "public",
       "iconPath": "M71 61H55a8 8 0 0 0 0 16H65a8 8 0 0 1 0 16H49M60 54V100",
