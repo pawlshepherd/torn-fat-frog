@@ -6,6 +6,7 @@ Alerts puts a slim row of colored chips at the top of every Torn page, so you no
 - **Refills**: energy and nerve, all day until you use it or only when the daily reset is close
 - **Cluster Ring**: when the Jewelry Store's cameras and guard are all down
 - **Big Al's**: cameras, guards or both down
+- **Pharmacy**: when the cameras and checkpoint are both down
 - **Trades**: when one is close to expiring
 - A color of your choice for each alert, and a label showing the API key level it needs
 

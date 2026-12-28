@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Fat Frog Alerts
 // @namespace    fatfrog.torn.alerts
-// @version      0.1.6
-// @description  A slim bar of alert chips on every Torn page: drug and booster cooldowns, no race, no organized crime, unused refills, Jewelry Store and Big Al's security, and trades about to expire. You choose the alerts and their colors. Needs an API key (Public or Minimal; Limited for the trade alert only).
+// @version      0.1.7
+// @description  A slim bar of alert chips on every Torn page: drug and booster cooldowns, no race, no organized crime, unused refills, Jewelry Store, Big Al's and Pharmacy security, and trades about to expire. You choose the alerts and their colors. Needs an API key (Public or Minimal; Limited for the trade alert only).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
 // @run-at       document-end
@@ -13,7 +13,7 @@
 // @fatfrog-id   alerts
 // @fatfrog-icon M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97
 // @fatfrog-summary A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades
-// @fatfrog-notes The bar now stays at the top of the screen as you scroll while there are alerts to show, also when it's shared with Fat Frog Chain.
+// @fatfrog-notes New alert: Pharmacy security, for when its cameras and checkpoint are both down. It's off until you switch it on.
 // @fatfrog-page Everywhere
 // @fatfrog-key minimal
 // @fatfrog-key-why Checks the alerts you turn on: cooldowns, refills, racing, organized crime and shop security. Only the trade alert needs a Limited key
@@ -40,9 +40,9 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'alerts', name: 'Fat Frog Alerts', version: '0.1.6' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'alerts', name: 'Fat Frog Alerts', version: '0.1.7' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.1.6'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.1.7'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogAlerts) return; // one copy per page
   root.dataset.fatfrogAlerts = VERSION;
@@ -53,7 +53,7 @@
   const CACHE = 'fatfrog:alerts:cache';
   const OWN_KEY = 'fatfrog:alerts:own-key';
   const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
-  const JEWELRY = 24, BIG_AL = 23; // Torn's shop numbers
+  const JEWELRY = 24, BIG_AL = 23, PHARMACY = 218; // Torn's shop numbers
 
   /* ---------------- the alerts ---------------- */
 
@@ -88,6 +88,12 @@
         const want = S.bigal.pick;
         if (!(want === 'cam' ? cam : want === 'guard' ? guard : want === 'both' ? cam && guard : cam || guard)) return null;
         return { text: 'Big Al\'s ' + (cam && guard ? 'cameras + guards' : cam ? 'cameras' : 'guards') + ' down' };
+      } },
+    { id: 'pharmacy', label: 'Pharmacy security', hint: 'Shows when the Pharmacy\'s cameras and checkpoint are both down.', level: 1, sel: 'torn.shoplifting', on: false, color: 'white', url: CRIMES,
+      show: () => {
+        const s = shop(PHARMACY);
+        const down = (re) => s.some((x) => re.test(x.title) && x.off);
+        return s && down(/camera/i) && down(/checkpoint/i) ? { text: 'Pharmacy security down' } : null;
       } },
     { id: 'drug', label: 'Drug cooldown', level: 2, sel: 'user.cooldowns', on: true, color: 'green', url: 'https://www.torn.com/item.php#drugs-items',
       num: { label: 'Show when under', hint: '0 = only when it\'s over', suffix: 'min', min: 0, max: 1440, def: 0, ms: MIN },
@@ -774,7 +780,7 @@
   const hub = FatFrogHubClient({
     id: 'alerts',
     name: 'Fat Frog Alerts',
-    version: '0.1.6',
+    version: '0.1.7',
     get access() { return needed().some((a) => a.level === 2) ? 'minimal' : needed().length ? 'public' : ''; },
     get selections() {
       const out = {};
@@ -876,7 +882,12 @@
     'torn.shoplifting': (d, put) => {
       if (!Array.isArray(d.shoplifting)) return;
       const out = {};
-      d.shoplifting.forEach((s) => { if ([JEWELRY, BIG_AL].includes(+s.id)) out[s.id] = (s.status || []).map((x) => ({ title: String(x.title), off: x.disabled === true })); });
+      d.shoplifting.forEach((s) => {
+        const status = (s.status || []).map((x) => ({ title: String(x.title), off: x.disabled === true }));
+        if ([JEWELRY, BIG_AL, PHARMACY].includes(+s.id)) out[s.id] = status;
+        // Only the Pharmacy has three cameras and a checkpoint, so it's also found if its number is different.
+        else if (!out[PHARMACY] && status.map((x) => x.title).sort().join() === 'Checkpoint,Three cameras') out[PHARMACY] = status;
+      });
       put('shops', out);
     }
   };
@@ -897,7 +908,7 @@
 
   const GROUPS = [
     { id: 'user', every: MIN, name: 'Cooldowns, race, organized crime and refills', has: (s) => s.startsWith('user.') && s !== 'user.trades' },
-    { id: 'shops', every: MIN, name: 'Shop security (Cluster Ring and Big Al\'s)', has: (s) => s === 'torn.shoplifting' },
+    { id: 'shops', every: MIN, name: 'Shop security (Cluster Ring, Big Al\'s and Pharmacy)', has: (s) => s === 'torn.shoplifting' },
     { id: 'trades', every: 2 * MIN, name: 'Trades', has: (s) => s === 'user.trades' }
   ];
   const selsOf = (g) => [...new Set(active().filter((a) => g.has(a.sel) && covered(a) !== false).map((a) => a.sel))];
@@ -1042,7 +1053,7 @@
     const c = asking && list.find((x) => x.id === asking);
     if (c) {
       const done = (until) => { snooze(c.id, until); asking = ''; render(); redrawSettings(); };
-      row.append(el('span', 'ffa-say', 'Snooze ' + alertOf(c.id).label.toLowerCase().replace(/big al/, 'Big Al').replace(/cluster ring/, 'Cluster Ring') + ':'),
+      row.append(el('span', 'ffa-say', 'Snooze ' + alertOf(c.id).label.toLowerCase().replace(/big al/, 'Big Al').replace(/cluster ring/, 'Cluster Ring').replace(/pharmacy/, 'Pharmacy') + ':'),
         button('ffa-b', '1 hour', () => done(Date.now() + HOUR)),
         button('ffa-b', 'Rest of day', () => done((today(Date.now()) + 1) * DAY), 'Rest of the day, until 00:00 TCT'),
         button('ffa-b', 'Cancel', () => { asking = ''; render(); }));
