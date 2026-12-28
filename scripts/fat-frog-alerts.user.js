@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Alerts
 // @namespace    fatfrog.torn.alerts
-// @version      0.1.7
+// @version      0.1.8
 // @description  A slim bar of alert chips on every Torn page: drug and booster cooldowns, no race, no organized crime, unused refills, Jewelry Store, Big Al's and Pharmacy security, and trades about to expire. You choose the alerts and their colors. Needs an API key (Public or Minimal; Limited for the trade alert only).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -13,7 +13,7 @@
 // @fatfrog-id   alerts
 // @fatfrog-icon M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97
 // @fatfrog-summary A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades
-// @fatfrog-notes New alert: Pharmacy security, for when its cameras and checkpoint are both down. It's off until you switch it on.
+// @fatfrog-notes Cooldown, race, crime and trade alerts now follow your status icons, with far fewer API calls. Refill alerts now start 2 hours before the reset unless you set another time.
 // @fatfrog-page Everywhere
 // @fatfrog-key minimal
 // @fatfrog-key-why Checks the alerts you turn on: cooldowns, refills, racing, organized crime and shop security. Only the trade alert needs a Limited key
@@ -29,10 +29,11 @@
  * COMPLIANCE NOTES
  * - Automatic requests go to api.torn.com only, and only for alerts that are switched on, while the tab
  *   is visible: at most one user call and one shoplifting call a minute, and one trades call every two
- *   minutes, shared between open tabs. The key's own level is checked when the key changes.
+ *   minutes, shared between open tabs (usually far fewer, as the status icons on the page answer most of
+ *   it). One more is made when a cooldown or trade starts. The key's own level is checked when it changes.
  * - Nothing is ever requested from, clicked on or submitted to torn.com. A chip is an ordinary link:
  *   one tap opens one page.
- * - From the page it only reads whether Torn's own racing icon is in your status icons.
+ * - From the page you're on it only reads which of your own status icons are showing.
  * - The page watcher only puts the bar back if Torn redraws the page. No outside sites, no websockets.
  * - The Terms of Service are the @fatfrog-tos-* lines above. They're shown under the key box when Lily Pad
  *   isn't installed, and on Lily Pad's Details tab when it is.
@@ -40,9 +41,9 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'alerts', name: 'Fat Frog Alerts', version: '0.1.7' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'alerts', name: 'Fat Frog Alerts', version: '0.1.8' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.1.7'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.1.8'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogAlerts) return; // one copy per page
   root.dataset.fatfrogAlerts = VERSION;
@@ -62,14 +63,14 @@
   const CRIMES = 'https://www.torn.com/page.php?sid=crimes#/shoplifting';
   const POINTS = 'https://www.torn.com/page.php?sid=points';
 
-  const RESET = { label: 'Time from daily reset', hint: 'Shows once 00:00 TCT is this close. 24 = all day.', suffix: 'hours', min: 0.5, max: 24, step: 0.5, def: 24, ms: HOUR };
+  const RESET = { label: 'Time from daily reset', hint: 'Shows once 00:00 TCT is this close. 24 = all day.', suffix: 'hours', min: 0.5, max: 24, step: 0.5, def: 2, ms: HOUR };
 
-  // level: lowest key that can read it. sel: the API selection. show(): { text, url? } or null.
+  // level: lowest key that can read it. sel: the API selection. icon: its name in ICONS. show(): { text, url? } or null.
   const ALERTS = [
-    { id: 'trade', label: 'Trade about to expire', hint: 'Opens the trade that expires first.', level: 3, sel: 'user.trades', on: false, color: 'red', url: 'https://www.torn.com/trade.php',
+    { id: 'trade', icon: 'trades', label: 'Trade about to expire', hint: 'Opens the trade that expires first.', level: 3, sel: 'user.trades', on: false, color: 'red', url: 'https://www.torn.com/trade.php',
       num: { label: 'Show when it expires within', suffix: 'min', min: 1, max: 360, def: 60, ms: MIN },
       show: () => {
-        const list = fresh('trades', 10 * MIN);
+        const list = running('trades') === false ? null : fresh('trades', 10 * MIN);
         const t = list && list.filter((x) => x.until > Date.now()).sort((a, b) => a.until - b.until)[0];
         return t && t.until - Date.now() <= limit('trade') ? { text: 'Trade expires in ' + left(t.until), url: 'https://www.torn.com/trade.php#step=view&ID=' + t.id } : null;
       } },
@@ -95,16 +96,16 @@
         const down = (re) => s.some((x) => re.test(x.title) && x.off);
         return s && down(/camera/i) && down(/checkpoint/i) ? { text: 'Pharmacy security down' } : null;
       } },
-    { id: 'drug', label: 'Drug cooldown', level: 2, sel: 'user.cooldowns', on: true, color: 'green', url: 'https://www.torn.com/item.php#drugs-items',
+    { id: 'drug', icon: 'drug', label: 'Drug cooldown', level: 2, sel: 'user.cooldowns', on: true, color: 'green', url: 'https://www.torn.com/item.php#drugs-items',
       num: { label: 'Show when under', hint: '0 = only when it\'s over', suffix: 'min', min: 0, max: 1440, def: 0, ms: MIN },
       show: () => cooldown('drug', 'Drug', 'No drug cooldown') },
-    { id: 'booster', label: 'Booster cooldown', level: 2, sel: 'user.cooldowns', on: true, color: 'blue', url: 'https://www.torn.com/item.php#boosters-items',
+    { id: 'booster', icon: 'booster', label: 'Booster cooldown', level: 2, sel: 'user.cooldowns', on: true, color: 'blue', url: 'https://www.torn.com/item.php#boosters-items',
       num: { label: 'Show when under', hint: '0 = only when it\'s over', suffix: 'hours', min: 0, max: 48, step: 0.5, def: 0, ms: HOUR },
       show: () => cooldown('booster', 'Booster', 'No booster cooldown') },
-    { id: 'race', label: 'Not in a race', level: 1, sel: 'user.icons', on: true, color: 'yellow', url: 'https://www.torn.com/page.php?sid=racing',
-      show: () => (!racingOnPage() && fresh('racing', 10 * MIN) === false ? { text: 'Not in a race' } : null) },
-    { id: 'oc', label: 'Not in an organized crime', level: 2, sel: 'user.organizedcrime', on: true, color: 'pink', url: 'https://www.torn.com/factions.php?step=your#/tab=crimes',
-      show: () => (fresh('oc', 10 * MIN) === false ? { text: 'No organized crime' } : null) },
+    { id: 'race', icon: 'racing', label: 'Not in a race', level: 1, sel: 'user.icons', on: true, color: 'yellow', url: 'https://www.torn.com/page.php?sid=racing',
+      show: () => (running('racing') === false ? { text: 'Not in a race' } : null) },
+    { id: 'oc', icon: 'oc', label: 'Not in an organized crime', level: 2, sel: 'user.organizedcrime', on: true, color: 'pink', url: 'https://www.torn.com/factions.php?step=your#/tab=crimes',
+      show: () => (running('oc') === false ? { text: 'No organized crime' } : null) },
     { id: 'energy', label: 'Energy refill not used', level: 2, sel: 'user.refills', on: true, color: 'green', url: POINTS, num: RESET,
       show: () => refill('energy', 'Energy refill unused') },
     { id: 'nerve', label: 'Nerve refill not used', level: 2, sel: 'user.refills', on: true, color: 'red', url: POINTS, num: RESET,
@@ -143,11 +144,12 @@
   }
   readSettings();
 
-  // { user..., at: { name: time read }, asked: { group: time }, tail, denied: [selection], info: {rank, selections} }
+  // { user..., at: { name: time read }, asked: { selection: time }, tail, denied: [selection], info: {rank, selections},
+  //   icon: { name: last status icon } }
   let cache = {};
   function readCache() {
     cache = obj(load(CACHE, {}));
-    ['at', 'asked'].forEach((k) => { cache[k] = obj(cache[k]); });
+    ['at', 'asked', 'icon'].forEach((k) => { cache[k] = obj(cache[k]); });
     if (!Array.isArray(cache.denied)) cache.denied = [];
   }
   readCache();
@@ -171,9 +173,11 @@
     return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '');
   }
   function cooldown(id, name, clear) {
+    const on = running(id);
+    if (on === false) return { text: clear };
     const until = fresh(id, 10 * MIN);
-    if (typeof until !== 'number') return null;
-    if (until <= Date.now()) return { text: clear };
+    if (!on || !limit(id) || typeof until !== 'number') return null;
+    if (until <= Date.now()) return null; // the icon says there's one: a new one, not read yet
     return until - Date.now() < limit(id) ? { text: name + ' cooldown ' + left(until) } : null;
   }
   function refill(id, text) {
@@ -183,9 +187,73 @@
     if (reset - Date.now() > limit(id)) return null;
     return { text: text + (limit(id) < DAY ? ' · resets in ' + left(reset) : '') };
   }
-  // Torn's racing icon in your own status icons (17: racing now or waiting to start). Only a yes counts:
-  // icons can be hidden in Torn's settings, so a missing one proves nothing.
-  const racingOnPage = () => !!document.querySelector('ul[class*="status-icons"] > li[class*="icon17_"], ul[class*="statusIcons"] > li[class*="icon17_"]');
+  /* ---------------- status icons ---------------- */
+
+  // Your own status icons on the page you're on change the moment something starts or ends, so they decide
+  // whether a cooldown, race, organized crime or trade is running. The API is only asked for what they can't
+  // show: time left. Torn has no way to hide them; Fat Frog Status hides them by style only, so they're still
+  // on the page to be read.
+  const ICONS = { drug: [49, 50, 51, 52, 53], booster: [39, 40, 41, 42, 43], racing: [17], oc: [85, 86, 89], trades: [37] };
+  const OC_DONE = 90; // a completed crime: the icon doesn't say whether you're in a new one
+  let shown = null;        // the icon numbers on the page, null if it has none
+  let shownSince = 0;
+  const was = {}, leftAt = {}; // each of ours: was it there last time, and when did it go
+  function readIcons() {
+    const ids = [];
+    document.querySelectorAll('ul[class*="status-icons"] > li, ul[class*="statusIcons"] > li').forEach((li) => {
+      const m = /(?:^|\s)icon(\d+)_/.exec(li.className);
+      if (m) ids.push(+m[1]);
+    });
+    shown = ids.length ? ids : null;
+    if (!shown) { shownSince = 0; return; }
+    if (!shownSince) shownSince = Date.now();
+    Object.keys(ICONS).forEach((k) => {
+      const on = !!iconOf(k);
+      if (was[k] && !on) leftAt[k] = Date.now();
+      was[k] = on;
+    });
+    // Gone: the next one is new, so its time is read straight away.
+    const over = Object.keys(ICONS).filter((k) => cache.icon[k] && onPage(k) === false);
+    if (over.length) updateCache((c) => over.forEach((k) => { c.icon[k] = 0; }));
+  }
+  const iconOf = (k) => (shown && ICONS[k].find((i) => shown.includes(i))) || 0;
+  // true / false, null when this page can't say, undefined while it's settling (Torn redraws the icons).
+  function onPage(k) {
+    if (!shown) return null;
+    if (iconOf(k)) return true;
+    if (k === 'oc' && shown.includes(OC_DONE)) return null;
+    return Date.now() - Math.max(shownSince, leftAt[k] || 0) < 900 ? undefined : false;
+  }
+  function fromApi(k) {
+    const v = fresh(k, 10 * MIN);
+    if (v === undefined) return undefined;
+    return k === 'trades' ? v.some((x) => x.until > Date.now()) : typeof v === 'number' ? v > Date.now() : v;
+  }
+  // Is it running? undefined = not known.
+  function running(k) {
+    const p = onPage(k);
+    return p === null ? fromApi(k) : p;
+  }
+  // How long the last API reading will do for an alert (Infinity = the API isn't needed).
+  function every(a) {
+    if (snoozed(a.id)) return Infinity;
+    if (a.sel === 'torn.shoplifting') return MIN;
+    if (a.sel === 'user.refills') {
+      // Nothing is asked before the player's "Time from daily reset", nor once it's used.
+      const same = cache.at[a.id] && today(cache.at[a.id]) === today(Date.now());
+      if ((same && cache[a.id] === true) || (today(Date.now()) + 1) * DAY - Date.now() > limit(a.id)) return Infinity;
+      return MIN; // unused: checked often, so the alert goes once you use it
+    }
+    const k = a.icon, p = onPage(k), often = k === 'trades' ? 2 * MIN : MIN;
+    if (p === null) return shown ? 5 * MIN : often;
+    if (!p || !a.num || !limit(a.id)) return Infinity; // the icon says it all
+    // Time left is needed. Boosters and trades can be extended, so it's read again before and while it shows.
+    if (iconOf(k) !== cache.icon[k]) return 0;
+    const v = cache[k];
+    const until = k === 'trades' ? Math.min(...(v || []).map((x) => x.until).filter((x) => x > Date.now())) : v;
+    if (!(until > Date.now()) || until === Infinity) return often;
+    return until - Date.now() > limit(a.id) ? 30 * MIN : 5 * MIN;
+  }
 
   /* ---------------- Lily Pad (optional) ---------------- */
 
@@ -780,7 +848,7 @@
   const hub = FatFrogHubClient({
     id: 'alerts',
     name: 'Fat Frog Alerts',
-    version: '0.1.7',
+    version: '0.1.8',
     get access() { return needed().some((a) => a.level === 2) ? 'minimal' : needed().length ? 'public' : ''; },
     get selections() {
       const out = {};
@@ -843,7 +911,7 @@
     // Counted for the settings page: the times of the last hour's calls, from every tab.
     updateCache((c) => { c.calls = lastHour(c).concat(Date.now()); });
     try {
-      const q = new URLSearchParams(Object.assign({}, params, { key, comment: 'FatFrogAlerts' }));
+      const q = new URLSearchParams(Object.assign({}, params, { key, comment: 'FatFrogAlerts', timestamp: Math.floor(Date.now() / 1000) })); // timestamp: a new answer, not a stored one
       d = await (await fetch('https://api.torn.com/v2' + path + '?' + q, { credentials: 'omit' })).json();
     } catch (e) {
       pauseUntil = Date.now() + MIN;
@@ -896,7 +964,15 @@
     const cat = sels[0].split('.')[0];
     try {
       const d = await call('/' + cat, { selections: sels.map((s) => s.split('.')[1]).join(',') });
-      updateCache((c) => sels.forEach((s) => READ[s](d, (name, v) => { c[name] = v; c.at[name] = Date.now(); })));
+      readIcons();
+      updateCache((c) => {
+        cache = c;
+        sels.forEach((s) => READ[s](d, (name, v) => {
+          c[name] = v;
+          c.at[name] = Date.now();
+          if (ICONS[name]) c.icon[name] = iconOf(name);
+        }));
+      });
       return;
     } catch (e) {
       if (e.code !== 16) throw e;
@@ -907,22 +983,28 @@
   }
 
   const GROUPS = [
-    { id: 'user', every: MIN, name: 'Cooldowns, race, organized crime and refills', has: (s) => s.startsWith('user.') && s !== 'user.trades' },
-    { id: 'shops', every: MIN, name: 'Shop security (Cluster Ring, Big Al\'s and Pharmacy)', has: (s) => s === 'torn.shoplifting' },
-    { id: 'trades', every: 2 * MIN, name: 'Trades', has: (s) => s === 'user.trades' }
+    { id: 'user', name: 'Cooldowns, race, organized crime and refills', has: (s) => s.startsWith('user.') && s !== 'user.trades' },
+    { id: 'shops', name: 'Shop security (Cluster Ring, Big Al\'s and Pharmacy)', has: (s) => s === 'torn.shoplifting' },
+    { id: 'trades', name: 'Trades', has: (s) => s === 'user.trades' }
   ];
   const selsOf = (g) => [...new Set(active().filter((a) => g.has(a.sel) && covered(a) !== false).map((a) => a.sel))];
+  // Each selection once per its shortest need; one that's due takes the rest of its group along in the same call.
+  const pace = (g) => Math.min(...active().filter((a) => g.has(a.sel) && covered(a) !== false).map(every), Infinity);
+  const isDue = (g) => active().some((a) => g.has(a.sel) && covered(a) !== false && Date.now() - (cache.asked[a.sel] || 0) >= every(a));
   let busy = false;
-  async function refresh(now) {
+  async function refresh() {
     const key = apiKey();
-    if (busy || !key || key === badKey || document.hidden || Date.now() < pauseUntil) return;
+    if (busy || !key || key === badKey || document.hidden || Date.now() < pauseUntil || attacking()) return;
+    readCache();
+    readIcons();
+    if (cache.tail === tail(key) && (keyInfo() || Date.now() - (cache.asked.key || 0) < 10 * MIN) && !GROUPS.some(isDue)) return;
     busy = true;
     try {
-      readCache();
       if (cache.tail !== tail(key)) {
         // A different key may belong to a different player: start again.
-        cache = { tail: tail(key), at: {}, asked: {}, denied: [] };
+        cache = { tail: tail(key), at: {}, asked: {}, denied: [], icon: {} };
         store(CACHE, cache);
+        readIcons();
       }
       if (!keyInfo() && !(Date.now() - (cache.asked.key || 0) < 10 * MIN)) {
         updateCache((c) => { c.asked.key = Date.now(); });
@@ -933,10 +1015,12 @@
       }
       for (const g of GROUPS) {
         const sels = selsOf(g);
-        const missing = sels.some((s) => !(cache.asked[s] && Date.now() - cache.asked[s] < g.every));
-        if (!sels.length || (!missing && !now)) continue;
+        if (!sels.length || !isDue(g)) continue;
         // Marked before asking, so other open tabs don't ask for the same thing.
-        updateCache((c) => sels.forEach((s) => { c.asked[s] = Date.now(); }));
+        updateCache((c) => {
+          sels.forEach((s) => { c.asked[s] = Date.now(); });
+          active().forEach((a) => { if (a.icon && sels.includes(a.sel)) c.icon[a.icon] = iconOf(a.icon); });
+        });
         await ask(sels);
       }
       apiError = '';
@@ -1012,7 +1096,11 @@
       return s && { id: a.id, text: s.text, url: s.url || a.url, color: COLORS[S[a.id].color] };
     }).filter(Boolean);
   }
+  let settle = 0;
   function render() {
+    readIcons();
+    // An icon that has just gone is only believed after a moment: look again then.
+    if (!settle && active().some((a) => a.icon && onPage(a.icon) === undefined)) settle = setTimeout(() => { settle = 0; render(); refresh(); }, 1000);
     const h = host();
     if (!h || attacking()) { if (bar) bar.remove(); stick(); return; }
     const list = apiKey() ? chips() : [];
@@ -1159,8 +1247,11 @@
     };
     const on = apiKey() ? GROUPS.filter((g) => selsOf(g).length) : [];
     box.append(ui.group('API calls'));
-    on.forEach((g) => fact(g.name, g.every === MIN ? '1 a minute' : '1 every ' + g.every / MIN + ' minutes'));
-    fact('Total', on.length ? 'up to ' + on.reduce((n, g) => n + MIN / g.every, 0) + ' a minute' : 'none', on.length ? 'Only while a Torn tab is showing. Torn allows 100 a minute across all your scripts.' : '');
+    box.append(ui.note('Cooldowns, races, organized crime and trades follow your status icons on the page. The API is only asked for time left, refills (from the time you set) and shop security.'));
+    const rate = (ms) => (ms === Infinity ? 'not needed now' : ms <= MIN ? '1 a minute' : '1 every ' + ms / MIN + ' minutes');
+    on.forEach((g) => fact(g.name, rate(pace(g))));
+    const most = on.reduce((n, g) => n + HOUR / Math.max(MIN, pace(g)), 0);
+    fact('Total right now', on.length ? 'up to ' + Math.ceil(most) + ' an hour' : 'none', on.length ? 'Only while a Torn tab is showing. Torn allows 100 a minute across all your scripts.' : '');
     const calls = lastHour(cache);
     fact('Made in the last hour', String(calls.length), calls.length ? 'Last one at ' + hub.time(calls[calls.length - 1] / 1000) : '');
   }
@@ -1186,12 +1277,12 @@
 
   const wake = () => { readSettings(); readCache(); render(); refresh(); };
   let t = 0;
-  // Puts the bar back if Torn redraws the page. Never sends anything.
+  // Puts the bar back if Torn redraws the page, and notices status icons coming and going.
   new MutationObserver(() => {
     if (t) return;
-    t = setTimeout(() => { t = 0; render(); }, 300);
+    t = setTimeout(() => { t = 0; render(); refresh(); }, 300); // refresh() only calls the API when something is due
   }).observe(document.body, { childList: true, subtree: true });
-  setInterval(() => { if (!document.hidden) { render(); refresh(); } }, 10e3); // countdowns; refresh() keeps its own pace
+  setInterval(() => { if (!document.hidden) { render(); redrawSettings(); refresh(); } }, 10e3); // countdowns; refresh() keeps its own pace
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   window.addEventListener('resize', () => { stick(); edge(); }, { passive: true });
   window.addEventListener('scroll', stick, { passive: true });

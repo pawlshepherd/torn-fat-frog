@@ -47,9 +47,9 @@
     },
     "alerts": {
       "name": "Fat Frog Alerts",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-alerts.user.js",
-      "notes": "New alert: Pharmacy security, for when its cameras and checkpoint are both down. It's off until you switch it on.",
+      "notes": "Cooldown, race, crime and trade alerts now follow your status icons, with far fewer API calls. Refill alerts now start 2 hours before the reset unless you set another time.",
       "description": "A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades",
       "visibility": "public",
       "iconPath": "M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97",
