@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
@@ -273,9 +273,9 @@
     },
     "gym": {
       "name": "Fat Frog Gym",
-      "version": "0.10.2",
+      "version": "0.10.5",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-gym.user.js",
-      "notes": "New: help with the Nice honor. A small Nice button lights up when a route fits in your energy, then guides you there. Hidden if you have the honor. Needs an API key. Also more exact gain estimates.",
+      "notes": "Nice honor: says when waiting for your next happiness gives a shorter route, or when unjoined gyms or locked stats leave fewer. Fairer estimates, happiness loss perks counted, missing bonuses corrected.",
       "description": "One button for training: keeps your stat ratio, picks the best gym and offers new ones",
       "visibility": "public",
       "iconPath": "M42 78H78M42 62V94M78 62V94M31 69V87M89 69V87",
@@ -289,18 +289,19 @@
         "key": {
           "level": "minimal",
           "optional": true,
-          "why": "Reads your perks once when the gym page opens, to show your gym bonuses, including faction steadfast, and for happy jumps, to offer the stat with your best perks and spot the Adult Novelties bonus. Your honors are read to see if you still need the Nice honor, and not again once you have it",
+          "why": "Reads your perks once when the gym page opens, to show your gym bonuses, including faction steadfast, and for happy jumps, to offer the stat with your best perks and spot the Adult Novelties bonus. Your honors are read to see if you still need the Nice honor, and not again once you have it. If the page doesn't show your happiness, your bars are read, after each train",
           "selections": [
             "user.perks",
-            "user.honors"
+            "user.honors",
+            "user.bars"
           ]
         },
         "tos": {
-          "storage": "Only locally (your settings, whether you have the Nice honor and the last 4 characters of the key it was checked with, whether you are stacking, going for the Nice honor or in a happy jump and for which stat, and which gym offers you put off and until when)",
+          "storage": "Only locally (your settings, whether you have the Nice honor and the last 4 characters of the key it was checked with, any correction to your bonuses, whether you are stacking, going for the Nice honor or in a happy jump and for which stat, and which gym offers you put off and until when)",
           "sharing": "Nobody",
           "purpose": "Personal gain (training your own stats to the ratio you chose)",
           "key": "Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)",
-          "level": "Minimal (optional; user perks and honors)"
+          "level": "Minimal (optional; user perks, honors and bars)"
         },
         "sites": [],
         "details": "details/gym.md"

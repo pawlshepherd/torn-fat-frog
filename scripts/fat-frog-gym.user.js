@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Gym
 // @namespace    fatfrog.torn.gym
-// @version      0.10.2
+// @version      0.10.5
 // @description  One button that takes you through the gym: it trains the stat your chosen ratio needs next, moves you to the best gym for it, and offers new gyms when they open. Hank's Ratio, Baldr's Ratio or your own. Works without an API key; a key adds your gym bonuses.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/gym.php*
@@ -13,16 +13,16 @@
 // @fatfrog-id   gym
 // @fatfrog-icon M42 78H78M42 62V94M78 62V94M31 69V87M89 69V87
 // @fatfrog-summary One button for training: keeps your stat ratio, picks the best gym and offers new ones
-// @fatfrog-notes New: help with the Nice honor. A small Nice button lights up when a route fits in your energy, then guides you there. Hidden if you have the honor. Needs an API key. Also more exact gain estimates.
+// @fatfrog-notes Nice honor: says when waiting for your next happiness gives a shorter route, or when unjoined gyms or locked stats leave fewer. Fairer estimates, happiness loss perks counted, missing bonuses corrected.
 // @fatfrog-page Gym | https://www.torn.com/gym.php
 // @fatfrog-key minimal optional
-// @fatfrog-key-why Reads your perks once when the gym page opens, to show your gym bonuses, including faction steadfast, and for happy jumps, to offer the stat with your best perks and spot the Adult Novelties bonus. Your honors are read to see if you still need the Nice honor, and not again once you have it
-// @fatfrog-key-selections user.perks, user.honors
-// @fatfrog-tos-storage Only locally (your settings, whether you have the Nice honor and the last 4 characters of the key it was checked with, whether you are stacking, going for the Nice honor or in a happy jump and for which stat, and which gym offers you put off and until when)
+// @fatfrog-key-why Reads your perks once when the gym page opens, to show your gym bonuses, including faction steadfast, and for happy jumps, to offer the stat with your best perks and spot the Adult Novelties bonus. Your honors are read to see if you still need the Nice honor, and not again once you have it. If the page doesn't show your happiness, your bars are read, after each train
+// @fatfrog-key-selections user.perks, user.honors, user.bars
+// @fatfrog-tos-storage Only locally (your settings, whether you have the Nice honor and the last 4 characters of the key it was checked with, any correction to your bonuses, whether you are stacking, going for the Nice honor or in a happy jump and for which stat, and which gym offers you put off and until when)
 // @fatfrog-tos-sharing Nobody
 // @fatfrog-tos-purpose Personal gain (training your own stats to the ratio you chose)
 // @fatfrog-tos-key Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)
-// @fatfrog-tos-level Minimal (optional; user perks and honors)
+// @fatfrog-tos-level Minimal (optional; user perks, honors and bars)
 // ==/UserScript==
 
 /*
@@ -34,7 +34,8 @@
  * - Stacking and the stat locks only block clicks on Torn's Train buttons. They never send or press anything.
  * - Buying a gym always takes your own presses, and the price is on the button.
  * - The only automatic request goes to api.torn.com: your perks once when the page opens, and
- *   your honors until you have the Nice honor (and again if you change the key). Without a key there are no requests at all.
+ *   your honors until you have the Nice honor (and again if you change the key). If the
+ *   page doesn't show your happiness, your bars too, after each train. Without a key there are no requests at all.
  * - Everything else is read from the gym page you're looking at. The page watcher only redraws this script's
  *   own bar and panel. No outside sites, no websockets.
  * - The Terms of Service are the @fatfrog-tos-* lines above. They're shown under the key box when Lily Pad
@@ -43,9 +44,9 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'gym', name: 'Fat Frog Gym', version: '0.10.2' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'gym', name: 'Fat Frog Gym', version: '0.10.5' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.10.2'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.10.5'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogGym) return; // one copy per page
   root.dataset.fatfrogGym = VERSION;
@@ -53,6 +54,7 @@
   const SETTINGS = 'fatfrog:gym:settings';
   const LATER = 'fatfrog:gym:later';
   const MODE = 'fatfrog:gym:mode';
+  const LEARNT = 'fatfrog:gym:learnt'; // corrections to your bonuses, worked out from your own trains
   const HONOR = 'fatfrog:gym:honor'; // { nice: last 4 characters of the key it was found with }
   const OWN_KEY = 'fatfrog:gym:own-key';
   const DAY = 24 * 60 * 60e3;
@@ -83,7 +85,7 @@
     29: ['Total Rebound', 0, 8, 0, 0], 30: ['Elites', 0, 0, 0, 8], 31: ['The Sports Science Lab', 9, 9, 9, 9], 32: ['Fight Club', 10, 10, 10, 10]
   };
   const COLUMN = { strength: 1, speed: 2, defense: 3, dexterity: 4 };
-  const dots = (id, stat) => (GYMS[id] ? GYMS[id][COLUMN[stat]] : 0);
+  const dots = (id, stat) => (GYMS[id] ? GYMS[id][COLUMN[stat]] : 0); // checked against Torn's API, 28 Dec 2026
   // Gyms that shut when your stats drift: these stats together must be 25% above the rest.
   const GATES = { 25: ['defense', 'dexterity'], 26: ['strength', 'speed'], 27: ['strength'], 28: ['defense'], 29: ['speed'], 30: ['dexterity'] };
   const GATE_IDS = Object.keys(GATES).map(Number);
@@ -743,9 +745,9 @@
   const hub = FatFrogHubClient({
     id: 'gym',
     name: 'Fat Frog Gym',
-    version: '0.10.2',
+    version: '0.10.5',
     access: 'minimal',
-    selections: { user: ['perks', 'honors'] },
+    selections: { user: ['perks', 'honors', 'bars'] },
     reason: 'Optional: shows your gym bonuses, including faction steadfast, and helps with the Nice honor',
     hasOwnKey: false,
     keyOptional: true,
@@ -758,13 +760,13 @@
     // Word for word the @fatfrog-page / -key / -tos header lines.
     details: {
       pages: [{ name: 'Gym', url: 'https://www.torn.com/gym.php' }],
-      key: { level: 'minimal', optional: true, why: 'Reads your perks once when the gym page opens, to show your gym bonuses, including faction steadfast, and for happy jumps, to offer the stat with your best perks and spot the Adult Novelties bonus. Your honors are read to see if you still need the Nice honor, and not again once you have it', selections: ['user.perks', 'user.honors'] },
+      key: { level: 'minimal', optional: true, why: 'Reads your perks once when the gym page opens, to show your gym bonuses, including faction steadfast, and for happy jumps, to offer the stat with your best perks and spot the Adult Novelties bonus. Your honors are read to see if you still need the Nice honor, and not again once you have it. If the page doesn\'t show your happiness, your bars are read, after each train', selections: ['user.perks', 'user.honors', 'user.bars'] },
       tos: {
-        storage: 'Only locally (your settings, whether you have the Nice honor and the last 4 characters of the key it was checked with, whether you are stacking, going for the Nice honor or in a happy jump and for which stat, and which gym offers you put off and until when)',
+        storage: 'Only locally (your settings, whether you have the Nice honor and the last 4 characters of the key it was checked with, any correction to your bonuses, whether you are stacking, going for the Nice honor or in a happy jump and for which stat, and which gym offers you put off and until when)',
         sharing: 'Nobody',
         purpose: 'Personal gain (training your own stats to the ratio you chose)',
         key: 'Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)',
-        level: 'Minimal (optional; user perks and honors)'
+        level: 'Minimal (optional; user perks, honors and bars)'
       }
     },
     settings: { tabs: [{ id: 'training', label: 'Training' }], render: (tab, box) => drawSettings(box) }
@@ -782,11 +784,14 @@
   let keyError = '';
   // Two wordings are known: "+ 16% speed gym gains" and "Increases defense gym gains by 15%".
   function readPerks(d) {
-    const out = {};
+    const out = { loss: 1 };
     STATS.forEach((s) => { out[s] = { all: 1, faction: 1 }; });
     Object.keys(d).filter((k) => /_perks$/.test(k) && Array.isArray(d[k])).forEach((k) => d[k].forEach((line) => {
       const t = String(line).toLowerCase().replace(/defence/g, 'defense');
-      const m = /gym gains/.test(t) && t.match(/(\d+(?:\.\d+)?)\s*%/);
+      // "happiness loss in gym" is about losing happiness, "gym experience" about unlocking gyms
+      const cutBy = /happ/.test(t) && /loss/.test(t) && /gym|train/.test(t) && t.match(/(\d+(?:\.\d+)?)\s*%/);
+      if (cutBy) { out.loss *= Math.max(0, 1 - cutBy[1] / 100); return; }
+      const m = /\bgains?\b/.test(t) && /\bgym|\btraining/.test(t) && !/experience/.test(t) && t.match(/(\d+(?:\.\d+)?)\s*%/);
       if (!m) return;
       const named = STATS.filter((s) => t.includes(s));
       (named.length ? named : STATS).forEach((s) => {
@@ -819,6 +824,32 @@
     refresh();
     redrawSettings();
     askNice();
+  }
+
+  /*
+   * Happiness decides every gain, so it has to be known exactly. It's read from the bar at the top of Torn's page. If the
+   * page has no such bar (some apps leave it out), it's asked from the API: after a train, or when it's 5 minutes old.
+   */
+  let bars = null, barsFor = '', barsAt = 0, barsError = '';
+  const barsKey = (v, energy) => JSON.stringify([STATS.map((s) => v[s]), energy]);
+  async function askBars(d, tries) {
+    const key = apiKey(), now = barsKey(d.v, d.energy);
+    if (!key || (!tries && barsFor === now && Date.now() - barsAt < 300e3)) return;
+    barsFor = now;
+    barsAt = Date.now();
+    let again = false;
+    try {
+      const x = await (await fetch('https://api.torn.com/v2/user/bars?' + new URLSearchParams({ timestamp: Math.floor(Date.now() / 1000), key, comment: 'FatFrogGym' }), { credentials: 'omit' })).json();
+      const b = x && x.bars;
+      if (x && x.error) barsError = x.error.code === 16 ? "your key can't read your bars" : String(x.error.error || 'error ' + x.error.code);
+      else if (!b || !b.happy || !Number.isFinite(b.happy.current)) barsError = "Torn's reply wasn't in the form expected";
+      // From before the last train: ask again in a moment.
+      else if (b.energy && b.energy.current !== d.energy && (tries || 0) < 4) again = true;
+      else { barsError = ''; bars = { for: now, at: Date.now(), now: b.happy.current, max: b.happy.maximum || 0 }; }
+    } catch (e) { barsError = 'the Torn API could not be reached'; }
+    if (barsFor !== now) return;
+    if (again) return setTimeout(() => { if (barsFor === now) askBars(d, (tries || 0) + 1); }, 4000);
+    refresh();
   }
 
   // Do you have the Nice honor? '' = not known yet, 'no', 'yes', 'error' = couldn't be checked.
@@ -894,7 +925,10 @@
     if (view !== 'train' && !last) return null;
     if (view === 'loading' || energy[0] == null) return last && { ...last, view: 'loading', open: 0 };
     const money = $('#user-money');
-    const d = { view, open, v: stats ? v : last.v, locked: stats ? locked : last.locked, tiles, active, energy: energy[0], max: energy[1] || 100, happy: bar_('happy')[0] || 0, happyMax: bar_('happy')[1] || 0, cash: money ? digits(money.getAttribute('data-money') || money.textContent) : null };
+    const hb = bar_('happy'), seen = hb[0] > 0, v_ = stats ? v : last.v;
+    // `sure`: the happiness is Torn's own, and up to date. A bar that says 0 is checked with the API too.
+    const api = !seen && bars && bars.for === barsKey(v_, energy[0]) && Date.now() - bars.at < 300e3;
+    const d = { view, open, sure: seen || !!api, v: stats ? v : last.v, locked: stats ? locked : last.locked, tiles, active, energy: energy[0], max: energy[1] || 100, happy: seen ? hb[0] : bars ? bars.now : 0, happyMax: seen ? hb[1] || 0 : bars ? bars.max : 0, cash: money ? digits(money.getAttribute('data-money') || money.textContent) : null };
     // While a stat is counting up after a train, its number isn't final. `busy` waits for that; see press().
     last = d;
     return d;
@@ -930,9 +964,10 @@
     const m = mood(happy);
     return Math.max(0.01, (fix[stat] || 1) * unit(stat, id, energy) * (slow(value) * m.by + m[stat]));
   }
+  const drain = (energy) => energy * 0.5 * (bonus ? bonus.loss : 1); // on average: 40-60% of the energy, less with a perk
   function simulate(stat, d, t, n) {
     let g = 0, h = d.happy;
-    for (let i = 0; i < n; i++) { g += gain(stat, d.v[stat] + g, h, t.id, t.energy); h = Math.max(0, h - t.energy / 2); }
+    for (let i = 0; i < n; i++) { g += gain(stat, d.v[stat] + g, h, t.id, t.energy); h = Math.max(0, h - drain(t.energy)); }
     return g;
   }
   const mine = (t) => t.state === 'yours' || t.state === 'active';
@@ -992,7 +1027,7 @@
         const x = one(gym, g, h);
         if ((g + x) * care > cap) { stop = held[0].id; break; }
         if (n >= least && g >= goal) break;
-        g += x; h = Math.max(0, h - gym.energy / 2); n++;
+        g += x; h = Math.max(0, h - drain(gym.energy)); n++;
       }
       const p = { stat, gym, n, stop, opens: first(stat) ? reopen : 0, best: gym === gyms[0] ? 0 : gyms[0].id, saves: held.length ? held[0].id : 0 };
       if (n >= Math.min(least, most)) return can(p);
@@ -1020,8 +1055,23 @@
     // Five of one kind isn't enough, so the missing kind keeps the score at 4.
     return { n: Math.min(5, a + b, (a ? 4 : 0) + b, (b ? 4 : 0) + a), done: a > 0 && b > 0 && a + b >= 5 };
   }
-  const tuned = {};       // gym + stat, or a stat alone: a correction, only once a train was further off than Torn's randomness
-  const tune = (stat, id) => tuned[id + stat] || tuned[stat] || 1;
+  // Corrections, only once a train was further off than Torn's randomness allows: { stat: { lo, hi, by, all } }. The gyms and
+  // your happiness are known, so what's left must be a bonus that isn't listed. Remembered while your listed bonus stays the same.
+  const learnt = obj(load(LEARNT, {}));
+  const bonusOf = (stat) => (bonus ? Math.round(bonus[stat].all * 1e6) / 1e6 : 0);
+  const tuneOf = (stat) => { const x = learnt[stat]; return x && x.all === bonusOf(stat) && x.by > 0.5 && x.by < 2 ? x : null; };
+  const tune = (stat) => { const x = tuneOf(stat); return x ? x.by : 1; };
+  // `lo` to `hi`: what the correction can be, going by this train.
+  function correct(stat, lo, hi) {
+    const was = tuneOf(stat);
+    if (!was && lo <= 1 && hi >= 1) return; // the numbers were right
+    if (was && Math.max(lo, was.lo) <= Math.min(hi, was.hi)) { lo = Math.max(lo, was.lo); hi = Math.min(hi, was.hi); }
+    // A bonus is nearly always a whole percent, so if just one fits, that's the one.
+    const whole = [];
+    for (let p = 50; p <= 200; p++) if (p / 100 >= lo && p / 100 <= hi) whole.push(p / 100);
+    learnt[stat] = { lo, hi, by: whole.length === 1 ? whole[0] : (lo + hi) / 2, all: bonusOf(stat) };
+    store(LEARNT, learnt);
+  }
   const decimals = {};    // what is known of the decimals Torn doesn't show: { v, lo, hi }
   const partOf = (stat, v) => { const f = decimals[stat]; return f && f.v === v ? f : { lo: 0, hi: 1 }; };
   // Every useful end point for one stat: 'x,y' = x times 69 and y times 420.
@@ -1030,7 +1080,7 @@
     const [a0, b0] = count(v0);
     for (let x = 0; x <= Math.min(3, a0); x++) for (let y = 0; y <= Math.min(3, b0) && x + y < 4; y++) out[x + ',' + y] = { x, y, cost: 0, end: v0 };
     if (!gyms.length) return out;
-    const tally = new Uint8Array(16);
+    const tally = new Uint8Array(16), found = {};
     const test = (v, sd, energy, first, left) => {
       tally.fill(0);
       let any = 0, was = -1, a = 0, b = 0;
@@ -1044,16 +1094,12 @@
       if (!any) return;
       for (let x = 0; x < 4; x++) for (let y = 0; x + y < 4; y++) {
         const t = tally[x * 4 + y];
-        if (t < 3 || (!x && !y)) continue;
-        const cost = energy * 9 / t + (first.id === d.active ? 0 : 2); // a small preference for staying where you are
-        const k = x + ',' + y;
-        if (!out[k] || cost < out[k].cost) {
-          const hit = SPREAD.map((z) => v + z * sd).sort((p, q) => Math.abs(p - v) - Math.abs(q - v)).find((p) => { const c = count(p); return c[0] >= x && c[1] >= y; });
-          out[k] = { x, y, cost, end: Math.floor(hit), gym: first, left };
-        }
+        if (t < 2 || (!x && !y)) continue;
+        // a small preference for staying where you are
+        (found[x + ',' + y] = found[x + ',' + y] || []).push({ x, y, v, sd, p: t / 9, e: energy + (first.id === d.active ? 0 : 2), gym: first, left });
       }
     };
-    const g = gyms.map((t) => { const u = unit(stat, t.id, t.energy) * tune(stat, t.id); return { t, u, r: Math.pow(u * PART[stat][2], 2) / 3 }; });
+    const g = gyms.map((t) => { const u = unit(stat, t.id, t.energy) * tune(stat); return { t, u, r: Math.pow(u * PART[stat][2], 2) / 3 }; });
     const step = (x, v, h) => { const m = mood(h); return x.u * (slow(v) * m.by + m[stat]); };
     // Happiness lost is 40-60% of the energy, so what's left is a guess too: `hv` is how sure that is.
     const feel = (x, v, h) => x.u * (slow(v) * 0.07 / (h + 250) + 9 * Math.pow(Math.max(1, h), 0.05));
@@ -1065,19 +1111,34 @@
           const p = g[i], v1 = v + step(p, v, h), s1 = sv + p.r + Math.pow(feel(p, v, h), 2) * hv, e1 = e + p.t.energy;
           const first = n ? run.t : p.t;
           test(v1, Math.sqrt(s1), e1, first, n);
-          const h1 = Math.max(0, h - p.t.energy / 2), hv1 = hv + Math.pow(p.t.energy * 0.1, 2) / 3;
+          const h1 = Math.max(0, h - drain(p.t.energy)), hv1 = hv + Math.pow(drain(p.t.energy) * 0.2, 2) / 3;
           for (let j = i; j < g.length; j++) {
             const q = g[j];
             test(v1 + step(q, v1, h1), Math.sqrt(s1 + q.r + Math.pow(feel(q, v1, h1), 2) * hv1), e1 + q.t.energy, first, n + 1);
           }
         }
         sv += run.r + Math.pow(feel(run, v, h), 2) * hv;
-        hv += Math.pow(run.t.energy * 0.1, 2) / 3;
+        hv += Math.pow(drain(run.t.energy) * 0.2, 2) / 3;
         v += step(run, v, h);
-        h = Math.max(0, h - run.t.energy / 2);
+        h = Math.max(0, h - drain(run.t.energy));
         e += run.t.energy;
         yield;
       }
+    }
+    // What a target really costs: a miss means going on to a later one, so near targets with more behind them are best.
+    for (const k of Object.keys(found)) {
+      if (out[k]) continue;
+      const list = found[k].sort((a, b) => b.v - a.v), least = [];
+      let from = 0, best = null;
+      list.forEach((c, i) => {
+        while (from < i && list[from].v > c.v + 3 * c.sd) from++;
+        c.cost = c.p * c.e + (1 - c.p) * (from ? least[from - 1] : REACH + 200);
+        least.push(i ? Math.min(least[i - 1], c.cost) : c.cost);
+        if (!best || c.cost < best.cost) best = c;
+      });
+      const hit = SPREAD.map((z) => best.v + z * best.sd).sort((p, q) => Math.abs(p - best.v) - Math.abs(q - best.v)).find((p) => { const c = count(p); return c[0] >= best.x && c[1] >= best.y; });
+      out[k] = { x: best.x, y: best.y, cost: best.cost, end: Math.floor(hit), gym: best.gym, left: best.left };
+      yield;
     }
     return out;
   }
@@ -1106,6 +1167,15 @@
     // Far from the end of a run the exact numbers don't matter yet, so several trains can go in one press.
     return { cost: Math.max(0, Math.round(f.cost / 5) * 5), shut: f.shut, go: go && { ...go, n: go.left > 3 ? go.left - 2 : 1, last: !go.left }, end: Object.fromEntries(f.to.map((x, i) => [STATS[i], x.gym ? x.end : 0])) };
   }
+  /*
+   * Happiness goes up by 5 every quarter of an hour (or drops back to your maximum, if it's above that). That changes the size
+   * of every step, so there may be a much shorter route after it. `waited` = the best one from there, to compare.
+   */
+  const QUARTER = 900e3;
+  let waited = null;       // { cost, at }
+  const nextHappy = (d) => (!d.happyMax || d.happy === d.happyMax ? d.happy : d.happy > d.happyMax ? d.happyMax : Math.min(d.happyMax, d.happy + 5));
+  const quarterAt = () => hub.time(waited.at / 1000).replace(/:00(?=\D*$)/, ''); // without the seconds
+  const worthWaiting = () => !!waited && Date.now() < waited.at && (!route || waited.cost + 15 <= route.cost);
   let route = null;       // the best route from your stats as they are, or null
   let routeFor = '', routeAt = 0, planning = false;
   let aimed = null;       // { stat, x, y }: what the last train was meant to land on
@@ -1116,10 +1186,12 @@
     const r = ratio();
     if (busy || d.view !== 'train') return;
     if (mode.stack || !niceOffer(d, r)) { routeFor = ''; route = null; planning = false; return; }
+    if (!d.sure) { routeAt++; routeFor = ''; route = null; planning = !barsError; return; }
     const now = JSON.stringify([d.v, d.happy, d.active, d.locked, S.ignore, S.ratio, S.main, S.custom, bonusFor, Object.values(d.tiles).filter(mine).map((t) => t.id), Object.keys(stuck)]);
     if (now === routeFor) return;
     routeFor = now;
     planning = true;
+    waited = null;
     const me = ++routeAt;
     // Shortly after the numbers stop moving, and in small slices so the page stays smooth.
     setTimeout(() => {
@@ -1136,6 +1208,20 @@
         if (mode.nice) landed(d);
         aimed = null;
         refresh();
+        if (!niceScore(d.v).done && nextHappy(d) !== d.happy) lookAhead();
+      };
+      const lookAhead = () => {
+        const at = (Math.floor(Date.now() / QUARTER) + 1) * QUARTER, next = findRoute({ ...d, happy: nextHappy(d) }, r);
+        const go = () => {
+          if (me !== routeAt) return;
+          const until = performance.now() + 12;
+          let x = next.next();
+          while (!x.done && performance.now() < until) x = next.next();
+          if (!x.done) return setTimeout(go, 0);
+          waited = x.value && !x.value.shut ? { cost: x.value.cost, at } : null;
+          if (worthWaiting()) refresh();
+        };
+        setTimeout(go, 0);
       };
       slice();
     }, 250);
@@ -1151,20 +1237,30 @@
     const c = aimed && count(d.v[aimed.stat]);
     const off = c && (c[0] < aimed.x || c[1] < aimed.y) ? 'Just missed: ' + NAME[aimed.stat] + ' landed on ' + full(d.v[aimed.stat]) + '. ' : '';
     if (route) { if (off) missed = off + 'New route worked out.'; return; }
-    missed = off + 'No route to Nice from here right now, so back to your ratio. The Nice button lights up when there is one.';
+    missed = off + 'No route to Nice from here right now, so back to your ratio. The Nice button lights up when there is one.' + niceLimits(d);
     setMode({ nice: false });
   }
   function nextNice(d) {
     const score = niceScore(d.v);
     if (score.done) return { kind: 'nice', tone: 'blue', head: 'Nice! 5 of 5', sub: 'Press to go back to training your ratio', info: honor === 'yes' ? 'Torn has given you the Nice honor.' : "Checking with Torn for the honor. This can take a few minutes. Training before then changes your stats." };
+    if (!d.sure && barsError) return { kind: 'wait', tone: 'grey', off: true, head: "Can't see your happiness", sub: 'Nice honor: ' + score.n + ' of 5', tell: "It isn't on this page, and asking Torn failed: " + barsError + '. Without it, Nice would only be a guess.' };
     if (planning || !route || !route.go) return { kind: 'wait', tone: 'grey', off: true, head: 'Working out the route', sub: 'Nice honor: ' + score.n + ' of 5' };
     const g = route.go, gym = GYMS[g.gym.id][0], at = ' · Nice ' + score.n + ' of 5';
     const tell = route.shut ? 'This route shuts ' + GYMS[route.shut][0] + ' for now. There was none that keeps it open.' : '';
-    const info = 'About ' + full(route.cost) + ' energy to go';
+    const info = 'About ' + full(route.cost) + ' energy to go, or around ' + full(Math.ceil(route.cost * 0.17) * 10) + ' if trains miss.' + (worthWaiting() ? ' Shorter if you wait: your happiness changes at ' + quarterAt() + ', and from there it\'s about ' + full(waited.cost) + '.' : '') + niceLimits(d);
     if (g.gym.id !== d.active) return { kind: 'gym', id: g.gym.id, tone: 'green', head: 'Move to ' + gym, sub: 'For the right size of ' + NAME[g.stat] + ' train', stat: g.stat, tell, info };
     const n = Math.min(g.n, Math.floor(d.energy / g.gym.energy));
     if (!n) return { kind: 'rest', off: true, tone: 'grey', head: 'Not enough energy', sub: 'Next: ' + NAME[g.stat] + ' in ' + gym + ', from ' + g.gym.energy + ' energy', stat: g.stat, tell, info };
     return { kind: 'train', stat: g.stat, n, gym: g.gym, aim: g.last ? { stat: g.stat, x: g.x, y: g.y } : null, tone: 'green', head: 'Train ' + NAME[g.stat], sub: n + (n === 1 ? ' train' : ' trains') + ' · ' + n * g.gym.energy + ' energy' + at, tell, info };
+  }
+  // What leaves the search with less to work with: gyms you haven't joined, and locked stats.
+  function niceLimits(d) {
+    const left = [], out = [];
+    for (let i = 1; i <= 24; i++) if (d.tiles[i] && !mine(d.tiles[i])) left.push(i);
+    const shut = STATS.filter((s) => d.locked[s] || S.ignore[s]);
+    if (left.length) out.push(left.length + (left.length === 1 ? ' normal gym' : ' normal gyms') + " you haven't joined");
+    if (shut.length) out.push(shut.map((s) => NAME[s]).join(' and ') + ' locked');
+    return out.length ? ' Fewer routes: ' + out.join(', ') + '.' : '';
   }
   // The small button: plain, lit when a route fits in the energy you have, or on.
   function niceButton(d, r) {
@@ -1176,7 +1272,9 @@
     missed = '';
     if (mode.nice) { opened = null; return setMode({ nice: false }); }
     if (!route && planning) { note = 'Still working out a route. Try again in a moment.'; return; }
-    if (!route) { note = 'No route to Nice from your stats right now. Keep training: the button lights up when there is one.'; return; }
+    if (!route && last && !last.sure) { note = "Your happiness isn't on this page, and asking Torn failed: " + (barsError || 'no answer yet') + '.'; return; }
+    if (!route && worthWaiting()) { note = 'No route to Nice right now, but there is one from ' + quarterAt() + ', when your happiness changes: about ' + full(waited.cost) + ' energy.'; return; }
+    if (!route) { note = 'No route to Nice from your stats right now. Keep training: the button lights up when there is one.' + (last ? niceLimits(last) : ''); return; }
     opened = null;
     celebrated = false;
     setMode({ nice: true });
@@ -1342,16 +1440,11 @@
   function learn(a, d, x, got) {
     if (d.energy - x.energy === a.n * a.gym.energy) {
       // For Nice: were Torn's numbers inside the random range? If not, a bonus or gym number is a little off, so correct it.
-      const u = unit(a.stat, a.gym.id, a.gym.energy) * tune(a.stat, a.gym.id);
+      const u = unit(a.stat, a.gym.id, a.gym.energy), by = tune(a.stat);
       let sum = 0, h = d.happy, m = null;
-      for (let i = 0; i < a.n; i++) { m = mood(h); sum += u * (slow(d.v[a.stat] + sum) * m.by + m[a.stat]); h = Math.max(0, h - a.gym.energy / 2); }
-      const slack = a.n * u * PART[a.stat][2] + u * slow(d.v[a.stat]) * 0.07 / (h + 250) * a.gym.energy * 0.05 * a.n * a.n + 0.02;
-      if (bonus && Math.abs(got - sum) > slack) {
-        const by = tune(a.stat, a.gym.id) * got / sum;
-        // The same correction in a second gym means it's your bonus, not the gym.
-        if (Object.keys(tuned).some((k) => k !== a.gym.id + a.stat && k !== a.stat && k.replace(/^\d+/, '') === a.stat && Math.abs(tuned[k] / by - 1) < 5e-4)) tuned[a.stat] = by;
-        tuned[a.gym.id + a.stat] = by;
-      }
+      for (let i = 0; i < a.n; i++) { m = mood(h); sum += u * (slow(d.v[a.stat] + by * sum) * m.by + m[a.stat]); h = Math.max(0, h - drain(a.gym.energy)); }
+      const slack = a.n * u * PART[a.stat][2] + u * slow(d.v[a.stat]) * 0.07 / (h + 250) * drain(a.gym.energy) * 0.1 * a.n * (a.n - 1) + 0.02;
+      if (bonus && d.sure) correct(a.stat, (got - by * slack) / sum, (got + by * slack) / sum);
       const part = partOf(a.stat, d.v[a.stat]), off = d.v[a.stat] + got - x.v[a.stat];
       const lo = Math.max(0, part.lo + off - 0.005), hi = Math.min(1, part.hi + off + 0.005);
       decimals[a.stat] = hi > lo ? { v: x.v[a.stat], lo, hi } : null;
@@ -1512,7 +1605,7 @@
     const fit = fits(d.v);
     const hint = fit ? 'Your stats match ' + PRESET[fit.kind] + ' with ' + NAME[fit.main] + ' highest, not the ratio you picked. You can change it in the settings.' : '';
     const foot = !keyError && apiKey() && honor === 'error' ? "Couldn't check whether you have the Nice honor: " + honorError + '.' : keyError ? 'Gym bonuses: ' + keyError + '.' : !apiKey() ? 'Add an API key in the settings to see your gym bonuses, including faction steadfast.' : '';
-    const nice = r && mode.nice && !mode.stack ? { n: niceScore(d.v).n, end: route && !planning ? route.end : {} } : null;
+    const nice = r && mode.nice && !mode.stack ? { happy: d.sure ? d.happy : null, n: niceScore(d.v).n, end: route && !planning ? route.end : {} } : null;
     const sig = JSON.stringify([stats, gyms, foot, hint, !!r, nice, d.v]);
     if (sig === drawnPanel) return;
     drawnPanel = sig;
@@ -1546,6 +1639,7 @@
         row.classList.add('ffg-s');
         return row;
       });
+      rows.push(line(['Happiness', 'Every gain depends on it', nice.happy == null ? 'Not known' : full(nice.happy), bonus && bonus.loss < 1 ? 'You lose ' + Math.round((1 - bonus.loss) * 100) + '% less per train' : '']));
       panel.prepend(box('Nice honor: ' + nice.n + ' of 5', rows));
     }
     if (gyms.length) panel.append(box('Specialist gyms for your ratio', gyms.map(line)));
@@ -1561,6 +1655,8 @@
       if (busy.done(d)) busy = null;
       else if (Date.now() > busy.until) { note = busy.late; busy = null; }
     }
+    // Only when it's missing from the page, and something needs it.
+    if (!busy && d.view === 'train' && !d.sure && !mode.stack && (S.jump || niceOffer(d, ratio()))) askBars(d);
     checkNice(d);
     const a = busy ? { tone: 'grey', off: true, head: 'Working', sub: 'Waiting for Torn' } : decide(d);
     if (!bar) { bar = el('div', 'ffg'); bar.id = 'fatfrog-gym'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Fat Frog Gym'); }
@@ -1632,7 +1728,7 @@
     if (keyError) box.append(ui.note('API key: ' + keyError));
     const n = ui.note('');
     const link = (t, href) => { const a = el('a', '', t); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.style.color = '#4CC261'; return a; };
-    n.append(link('Create a key on Torn', 'https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=FatFrogGym&user=perks,honors'), ' · ', link('Torn API terms', 'https://www.torn.com/api.html'));
+    n.append(link('Create a key on Torn', 'https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=FatFrogGym&user=perks,honors,bars'), ' · ', link('Torn API terms', 'https://www.torn.com/api.html'));
     box.append(n);
     hub.renderDetails(box);
   }
