@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Lily Pad
 // @namespace    fatfrog.torn.hub
-// @version      0.14.10
+// @version      0.14.11
 // @description  Lily Pad, the jumping-off point for all Fat Frog scripts on Torn: a shared API key, universal settings, and a check that your key is good enough for every connected script.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
@@ -16,7 +16,7 @@
 // @fatfrog-id   fat-frog-hub
 // @fatfrog-icon hub
 // @fatfrog-summary Shared API key and settings for all Fat Frog scripts
-// @fatfrog-notes Scripts part-way through an update (yellow Updating bar with Go to or Reload) now stay at the top of Your scripts with the ones that have an update ready.
+// @fatfrog-notes Longer key descriptions and Terms of Service on Details pages are now shown in full.
 // ==/UserScript==
 
 /*
@@ -64,7 +64,7 @@
 
   if (document.documentElement.dataset.fatfroghub) return; // already running on this page
 
-  const VERSION = '0.14.10';
+  const VERSION = '0.14.11';
   document.documentElement.dataset.fatfroghub = VERSION;
 
   const NS = 'ffh';
@@ -329,6 +329,9 @@
   const safeTornUrl = (u) => (typeof u === 'string' && /^https:\/\/www\.torn\.com\/[^\s"'<>]{0,300}$/.test(u) ? u : '');
   const safeLink = (u) => (typeof u === 'string' && /^https:\/\/[^\s"'<>]{1,300}$/.test(u) ? u : '');
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+  // Key reasons and Terms of Service lines: up to 500 characters (tools/build.js warns above that), then cut at a word with …
+  const LONG = 500;
+  const long = (v) => { const t = String(v == null ? '' : v).trim(); return t.length <= LONG ? t : t.slice(0, LONG - 1).replace(/\s+\S*$/, '') + '…'; };
   const KEY_LEVELS = ['none', 'public', 'minimal', 'limited', 'full', 'custom'];
   // The Details page's facts for a script that isn't installed, copied by tools/build.js from the
   // script's header into versions.json. Everything is checked and trimmed here; the long description
@@ -343,11 +346,11 @@
       key: {
         level: KEY_LEVELS.includes(key.level) ? key.level : 'none',
         optional: !!key.optional,
-        why: str(key.why, 200),
+        why: long(key.why),
         selections: (Array.isArray(key.selections) ? key.selections : []).slice(0, 30).map((x) => str(x, 40))
       },
-      tos: { storage: str(tos.storage, 200), sharing: str(tos.sharing, 200), purpose: str(tos.purpose, 200), key: str(tos.key, 200), level: str(tos.level, 200) },
-      sites: (Array.isArray(a.sites) ? a.sites : []).slice(0, 8).map((x) => ({ host: str(x && x.host, 60).replace(/[^a-z0-9.-]/gi, ''), why: str(x && x.why, 200), tos: safeLink(x && x.tos) })).filter((x) => x.host),
+      tos: { storage: long(tos.storage), sharing: long(tos.sharing), purpose: long(tos.purpose), key: long(tos.key), level: long(tos.level) },
+      sites: (Array.isArray(a.sites) ? a.sites : []).slice(0, 8).map((x) => ({ host: str(x && x.host, 60).replace(/[^a-z0-9.-]/gi, ''), why: long(x && x.why), tos: safeLink(x && x.tos) })).filter((x) => x.host),
       details: typeof a.details === 'string' && /^details\/[a-z0-9-]{1,60}\.md$/.test(a.details) ? a.details : ''
     };
   }
@@ -395,7 +398,8 @@
   }
 
   async function checkUpdates(force) {
-    if (!force && (!state.checkUpdates || Date.now() - (latest.checked || 0) < UPDATE_MS)) return;
+    // A new Lily Pad fetches the list again straight away: the saved copy was trimmed by the version before.
+    if (!force && (!state.checkUpdates || (latest.by === VERSION && Date.now() - (latest.checked || 0) < UPDATE_MS))) return;
     if (force) document.dispatchEvent(new CustomEvent(EV + 'check')); // the private helper checks too, if installed
     try {
       const got = await download(MANIFEST_URL);
@@ -420,10 +424,10 @@
           about: cleanAbout(e)
         };
       });
-      latest = { checked: Date.now(), scripts, error: '', via: got.via };
+      latest = { checked: Date.now(), by: VERSION, scripts, error: '', via: got.via };
       if (!known) { known = { ids: Object.keys(scripts) }; writeJSON(KNOWN, known); } // first check: nothing is new
     } catch (e) {
-      latest = Object.assign({}, latest, { checked: Date.now(), error: String(e.message || e) });
+      latest = Object.assign({}, latest, { checked: Date.now(), by: VERSION, error: String(e.message || e) });
     }
     writeJSON(LATEST, latest);
     updateAlert();

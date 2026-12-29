@@ -27,6 +27,7 @@ Add these to the `// ==UserScript==` header, after the existing `@fatfrog-` line
 
 - **`@fatfrog-page`**: where the script works. One line per page (repeat the line for more, up to 4). The link must start `https://www.torn.com/`. Use the same page as the `pageUrl`/`pageName` given to `FatFrogHubClient`. A site-wide script writes `// @fatfrog-page Everywhere` with no link.
 - **`@fatfrog-key`**: the key level, then the word `optional` if the script works without a key (e.g. `minimal optional`). Must match the `access`/`keyOptional` given to `FatFrogHubClient`. Scripts with no key write `none`.
+- **Length:** the key reason, each Terms of Service line and each site reason can be up to 500 characters. Lily Pad cuts anything longer, and `node tools/build.js` reports it as a problem.
 - **`@fatfrog-key-why`**: required whenever the key isn't `none`. Plain words, e.g. "Reads your bust log to work out your bust penalty".
 - **`@fatfrog-key-selections`**: required for `custom`; optional (but welcome) otherwise. Comma-separated, e.g. `user.bars, user.log`.
 - **`@fatfrog-site`**: one line for **every** site other than torn.com and api.torn.com that the script contacts or loads anything from, including images or a proxy loaded into the page. Every `@connect` host other than Torn's must have a matching line or the build refuses the Details page. The third part (link to the other site's terms or privacy policy) is required: Torn's rules need it for any integration with another service. Leave the line out entirely if the script contacts no outside site.

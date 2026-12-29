@@ -3,9 +3,9 @@
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
-      "version": "0.14.10",
+      "version": "0.14.11",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-lily-pad.user.js",
-      "notes": "Scripts part-way through an update (yellow Updating bar with Go to or Reload) now stay at the top of Your scripts with the ones that have an update ready.",
+      "notes": "Longer key descriptions and Terms of Service on Details pages are now shown in full.",
       "description": "Shared API key and settings for all Fat Frog scripts",
       "visibility": "public",
       "icon": "hub",

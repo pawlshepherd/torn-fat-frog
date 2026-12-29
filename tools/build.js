@@ -77,6 +77,7 @@ function headerAll(text, key) {
 
 const detailNotes = [];
 const KEY_LEVELS = ['none', 'public', 'minimal', 'limited', 'full', 'custom'];
+const LONG_MAX = 500;
 const TOS_ROWS = ['storage', 'sharing', 'purpose', 'key', 'level'];
 const TORN_HOSTS = /(^|\.)torn\.com$/;
 const IMG_MAX = 500 * 1024;
@@ -131,6 +132,12 @@ function aboutFor(rel, id, text, h) {
     });
     if (/<[a-z!/]/i.test(md)) miss.push(`${details}: contains HTML, which Lily Pad shows as plain text`);
   }
+
+  // Lily Pad shows at most this many characters of each (LONG in the hub script).
+  const tooLong = (name, v) => { if (v && v.length > LONG_MAX) problems.push(`${rel}: ${name} is ${v.length} characters, but Lily Pad only shows ${LONG_MAX}`); };
+  tooLong('@fatfrog-key-why', why);
+  TOS_ROWS.forEach((r) => tooLong('@fatfrog-tos-' + r, tos[r]));
+  sites.forEach((s) => tooLong('@fatfrog-site ' + s.host, s.why));
 
   if (miss.length) { detailNotes.push(`${rel}: ${miss.join('; ')}`); return null; }
   return { pages, key, tos, sites, details };
