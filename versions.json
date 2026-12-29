@@ -47,9 +47,9 @@
     },
     "alerts": {
       "name": "Fat Frog Alerts",
-      "version": "0.1.8",
+      "version": "0.1.9",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-alerts.user.js",
-      "notes": "Cooldown, race, crime and trade alerts now follow your status icons, with far fewer API calls. Refill alerts now start 2 hours before the reset unless you set another time.",
+      "notes": "New alert: Not coding a virus, for when your computer is idle. It's off until you switch it on, and needs a Minimal key.",
       "description": "A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades",
       "visibility": "public",
       "iconPath": "M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97",
@@ -62,23 +62,24 @@
         "key": {
           "level": "minimal",
           "optional": false,
-          "why": "Checks the alerts you turn on: cooldowns, refills, racing, organized crime and shop security. Only the trade alert needs a Limited key",
+          "why": "Checks the alerts you turn on: cooldowns, refills, racing, organized crime, virus coding and shop security. Only the trade alert needs a Limited key",
           "selections": [
             "user.cooldowns",
             "user.refills",
             "user.icons",
             "user.organizedcrime",
+            "user.virus",
             "user.trades",
             "torn.shoplifting",
             "key.info"
           ]
         },
         "tos": {
-          "storage": "Only locally (settings, snoozes, the last cooldowns, refills, racing, organized crime, shop security and trade times read, recent API call times, and your key’s level and last 4 characters)",
+          "storage": "Only locally (settings, snoozes, the last cooldowns, refills, racing, organized crime, virus coding, shop security and trade times read, recent API call times, and your key’s level and last 4 characters)",
           "sharing": "Nobody",
-          "purpose": "Personal gain (reminders about your own cooldowns, refills, races, crimes and trades)",
+          "purpose": "Personal gain (reminders about your own cooldowns, refills, races, crimes, viruses and trades)",
           "key": "Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)",
-          "level": "Minimal (user cooldowns, refills, icons, organizedcrime; torn shoplifting; key info). Limited only for the trade alert (user trades)"
+          "level": "Minimal (user cooldowns, refills, icons, organizedcrime, virus; torn shoplifting; key info). Limited only for the trade alert (user trades)"
         },
         "sites": [],
         "details": "details/alerts.md"

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Fat Frog Alerts
 // @namespace    fatfrog.torn.alerts
-// @version      0.1.8
-// @description  A slim bar of alert chips on every Torn page: drug and booster cooldowns, no race, no organized crime, unused refills, Jewelry Store, Big Al's and Pharmacy security, and trades about to expire. You choose the alerts and their colors. Needs an API key (Public or Minimal; Limited for the trade alert only).
+// @version      0.1.9
+// @description  A slim bar of alert chips on every Torn page: drug and booster cooldowns, no race, no organized crime, no virus being coded, unused refills, Jewelry Store, Big Al's and Pharmacy security, and trades about to expire. You choose the alerts and their colors. Needs an API key (Public or Minimal; Limited for the trade alert only).
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/*
 // @run-at       document-end
@@ -13,16 +13,16 @@
 // @fatfrog-id   alerts
 // @fatfrog-icon M40 88H80L74 79V70A14 14 0 0 0 46 70V79ZM54 97A7 7 0 0 0 66 97
 // @fatfrog-summary A bar of alerts you choose: cooldowns, races, organized crime, refills, shop security and trades
-// @fatfrog-notes Cooldown, race, crime and trade alerts now follow your status icons, with far fewer API calls. Refill alerts now start 2 hours before the reset unless you set another time.
+// @fatfrog-notes New alert: Not coding a virus, for when your computer is idle. It's off until you switch it on, and needs a Minimal key.
 // @fatfrog-page Everywhere
 // @fatfrog-key minimal
-// @fatfrog-key-why Checks the alerts you turn on: cooldowns, refills, racing, organized crime and shop security. Only the trade alert needs a Limited key
-// @fatfrog-key-selections user.cooldowns, user.refills, user.icons, user.organizedcrime, user.trades, torn.shoplifting, key.info
-// @fatfrog-tos-storage Only locally (settings, snoozes, the last cooldowns, refills, racing, organized crime, shop security and trade times read, recent API call times, and your key’s level and last 4 characters)
+// @fatfrog-key-why Checks the alerts you turn on: cooldowns, refills, racing, organized crime, virus coding and shop security. Only the trade alert needs a Limited key
+// @fatfrog-key-selections user.cooldowns, user.refills, user.icons, user.organizedcrime, user.virus, user.trades, torn.shoplifting, key.info
+// @fatfrog-tos-storage Only locally (settings, snoozes, the last cooldowns, refills, racing, organized crime, virus coding, shop security and trade times read, recent API call times, and your key’s level and last 4 characters)
 // @fatfrog-tos-sharing Nobody
-// @fatfrog-tos-purpose Personal gain (reminders about your own cooldowns, refills, races, crimes and trades)
+// @fatfrog-tos-purpose Personal gain (reminders about your own cooldowns, refills, races, crimes, viruses and trades)
 // @fatfrog-tos-key Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)
-// @fatfrog-tos-level Minimal (user cooldowns, refills, icons, organizedcrime; torn shoplifting; key info). Limited only for the trade alert (user trades)
+// @fatfrog-tos-level Minimal (user cooldowns, refills, icons, organizedcrime, virus; torn shoplifting; key info). Limited only for the trade alert (user trades)
 // ==/UserScript==
 
 /*
@@ -41,9 +41,9 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'alerts', name: 'Fat Frog Alerts', version: '0.1.8' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'alerts', name: 'Fat Frog Alerts', version: '0.1.9' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.1.8'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.1.9'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogAlerts) return; // one copy per page
   root.dataset.fatfrogAlerts = VERSION;
@@ -106,6 +106,8 @@
       show: () => (running('racing') === false ? { text: 'Not in a race' } : null) },
     { id: 'oc', icon: 'oc', label: 'Not in an organized crime', level: 2, sel: 'user.organizedcrime', on: true, color: 'pink', url: 'https://www.torn.com/factions.php?step=your#/tab=crimes',
       show: () => (running('oc') === false ? { text: 'No organized crime' } : null) },
+    { id: 'virus', label: 'Not coding a virus', hint: 'Shows when you aren\'t programming a virus on your computer. You need a computer and the right education course.', level: 2, sel: 'user.virus', on: false, color: 'purple', url: 'https://www.torn.com/pc.php',
+      show: () => (fresh('virus', 15 * MIN) === 0 ? { text: 'Not coding a virus' } : null) },
     { id: 'energy', label: 'Energy refill not used', level: 2, sel: 'user.refills', on: true, color: 'green', url: POINTS, num: RESET,
       show: () => refill('energy', 'Energy refill unused') },
     { id: 'nerve', label: 'Nerve refill not used', level: 2, sel: 'user.refills', on: true, color: 'red', url: POINTS, num: RESET,
@@ -234,6 +236,7 @@
     const p = onPage(k);
     return p === null ? fromApi(k) : p;
   }
+  const onPc = () => location.pathname === '/pc.php';
   // How long the last API reading will do for an alert (Infinity = the API isn't needed).
   function every(a) {
     if (snoozed(a.id)) return Infinity;
@@ -243,6 +246,12 @@
       const same = cache.at[a.id] && today(cache.at[a.id]) === today(Date.now());
       if ((same && cache[a.id] === true) || (today(Date.now()) + 1) * DAY - Date.now() > limit(a.id)) return Infinity;
       return MIN; // unused: checked often, so the alert goes once you use it
+    }
+    if (a.sel === 'user.virus') {
+      // No status icon for it, but it can only be started on your computer's page: checked there and right after.
+      if (onPc()) return MIN;
+      if (cache.pc) return 0;
+      return cache.virus > Date.now() ? 6 * HOUR : cache.virus ? MIN : 10 * MIN;
     }
     const k = a.icon, p = onPage(k), often = k === 'trades' ? 2 * MIN : MIN;
     if (p === null) return shown ? 5 * MIN : often;
@@ -848,7 +857,7 @@
   const hub = FatFrogHubClient({
     id: 'alerts',
     name: 'Fat Frog Alerts',
-    version: '0.1.8',
+    version: '0.1.9',
     get access() { return needed().some((a) => a.level === 2) ? 'minimal' : needed().length ? 'public' : ''; },
     get selections() {
       const out = {};
@@ -864,13 +873,13 @@
     // Word for word the @fatfrog-page / -key / -tos header lines.
     details: {
       pages: [{ name: 'Everywhere' }],
-      key: { level: 'minimal', optional: false, why: 'Checks the alerts you turn on: cooldowns, refills, racing, organized crime and shop security. Only the trade alert needs a Limited key', selections: ['user.cooldowns', 'user.refills', 'user.icons', 'user.organizedcrime', 'user.trades', 'torn.shoplifting', 'key.info'] },
+      key: { level: 'minimal', optional: false, why: 'Checks the alerts you turn on: cooldowns, refills, racing, organized crime, virus coding and shop security. Only the trade alert needs a Limited key', selections: ['user.cooldowns', 'user.refills', 'user.icons', 'user.organizedcrime', 'user.virus', 'user.trades', 'torn.shoplifting', 'key.info'] },
       tos: {
-        storage: 'Only locally (settings, snoozes, the last cooldowns, refills, racing, organized crime, shop security and trade times read, recent API call times, and your key’s level and last 4 characters)',
+        storage: 'Only locally (settings, snoozes, the last cooldowns, refills, racing, organized crime, virus coding, shop security and trade times read, recent API call times, and your key’s level and last 4 characters)',
         sharing: 'Nobody',
-        purpose: 'Personal gain (reminders about your own cooldowns, refills, races, crimes and trades)',
+        purpose: 'Personal gain (reminders about your own cooldowns, refills, races, crimes, viruses and trades)',
         key: 'Not stored / Not shared (uses the Lily Pad key); without Lily Pad: Stored / Used only for automation (its own key, on this device, never shared)',
-        level: 'Minimal (user cooldowns, refills, icons, organizedcrime; torn shoplifting; key info). Limited only for the trade alert (user trades)'
+        level: 'Minimal (user cooldowns, refills, icons, organizedcrime, virus; torn shoplifting; key info). Limited only for the trade alert (user trades)'
       }
     },
     settings: { tabs: [{ id: 'alerts', label: 'Alerts' }], render: (tab, el) => drawSettings(el) }
@@ -944,6 +953,9 @@
       if (o === null) put('oc', false);
       else if (o && o.id) put('oc', true); // an error object (old-style crimes) says nothing either way
     },
+    'user.virus': (d, put) => { // null = not coding one
+      if ('virus' in d) put('virus', d.virus && d.virus.until * 1000 > Date.now() ? d.virus.until * 1000 : 0);
+    },
     'user.trades': (d, put) => {
       if (Array.isArray(d.trades)) put('trades', d.trades.filter((t) => t.expires_at && !t.completed_at).map((t) => ({ id: +t.id, until: t.expires_at * 1000 })));
     },
@@ -983,7 +995,7 @@
   }
 
   const GROUPS = [
-    { id: 'user', name: 'Cooldowns, race, organized crime and refills', has: (s) => s.startsWith('user.') && s !== 'user.trades' },
+    { id: 'user', name: 'Cooldowns, race, organized crime, virus and refills', has: (s) => s.startsWith('user.') && s !== 'user.trades' },
     { id: 'shops', name: 'Shop security (Cluster Ring, Big Al\'s and Pharmacy)', has: (s) => s === 'torn.shoplifting' },
     { id: 'trades', name: 'Trades', has: (s) => s === 'user.trades' }
   ];
@@ -997,6 +1009,7 @@
     if (busy || !key || key === badKey || document.hidden || Date.now() < pauseUntil || attacking()) return;
     readCache();
     readIcons();
+    if (onPc() && !cache.pc && S.virus.on) updateCache((c) => { c.pc = true; });
     if (cache.tail === tail(key) && (keyInfo() || Date.now() - (cache.asked.key || 0) < 10 * MIN) && !GROUPS.some(isDue)) return;
     busy = true;
     try {
@@ -1019,6 +1032,7 @@
         // Marked before asking, so other open tabs don't ask for the same thing.
         updateCache((c) => {
           sels.forEach((s) => { c.asked[s] = Date.now(); });
+          if (sels.includes('user.virus')) c.pc = onPc(); // been to the computer: read once more after leaving
           active().forEach((a) => { if (a.icon && sels.includes(a.sel)) c.icon[a.icon] = iconOf(a.icon); });
         });
         await ask(sels);
@@ -1247,8 +1261,8 @@
     };
     const on = apiKey() ? GROUPS.filter((g) => selsOf(g).length) : [];
     box.append(ui.group('API calls'));
-    box.append(ui.note('Cooldowns, races, organized crime and trades follow your status icons on the page. The API is only asked for time left, refills (from the time you set) and shop security.'));
-    const rate = (ms) => (ms === Infinity ? 'not needed now' : ms <= MIN ? '1 a minute' : '1 every ' + ms / MIN + ' minutes');
+    box.append(ui.note('Cooldowns, races, organized crime and trades follow your status icons on the page. The API is only asked for time left, refills (from the time you set), viruses and shop security.'));
+    const rate = (ms) => (ms === Infinity ? 'not needed now' : ms <= MIN ? '1 a minute' : ms >= HOUR ? '1 every ' + ms / HOUR + ' hours' : '1 every ' + ms / MIN + ' minutes');
     on.forEach((g) => fact(g.name, rate(pace(g))));
     const most = on.reduce((n, g) => n + HOUR / Math.max(MIN, pace(g)), 0);
     fact('Total right now', on.length ? 'up to ' + Math.ceil(most) + ' an hour' : 'none', on.length ? 'Only while a Torn tab is showing. Torn allows 100 a minute across all your scripts.' : '');
@@ -1268,7 +1282,7 @@
     if (apiError) box.append(ui.note('API key: ' + apiError));
     const n = ui.note('');
     const link = (t, href) => { const a = el('a', '', t); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.style.color = '#4CC261'; return a; };
-    n.append(link('Create a key on Torn', 'https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=FatFrogAlerts&user=cooldowns,refills,icons,organizedcrime,trades&torn=shoplifting'), ' · ', link('Torn API terms', 'https://www.torn.com/api.html'));
+    n.append(link('Create a key on Torn', 'https://www.torn.com/preferences.php#tab=api?step=addNewKey&title=FatFrogAlerts&user=cooldowns,refills,icons,organizedcrime,virus,trades&torn=shoplifting'), ' · ', link('Torn API terms', 'https://www.torn.com/api.html'));
     box.append(n);
     hub.renderDetails(box);
   }

@@ -2,7 +2,7 @@ Alerts puts a slim row of colored chips at the top of every Torn page, so you no
 
 ## What you get
 - **Cooldowns**: drugs and boosters, when they're over or when they drop under a time you set
-- **Not in a race** and **not in an organized crime**
+- **Not in a race**, **not in an organized crime** and **not coding a virus**
 - **Refills**: energy and nerve, from 2 hours before the daily reset, or any time you set up to all day
 - **Cluster Ring**: when the Jewelry Store's cameras and guard are all down
 - **Big Al's**: cameras, guards or both down
