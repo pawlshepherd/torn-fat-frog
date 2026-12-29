@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Gym
 // @namespace    fatfrog.torn.gym
-// @version      0.10.5
+// @version      0.10.6
 // @description  One button that takes you through the gym: it trains the stat your chosen ratio needs next, moves you to the best gym for it, and offers new gyms when they open. Hank's Ratio, Baldr's Ratio or your own. Works without an API key; a key adds your gym bonuses.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/gym.php*
@@ -13,7 +13,7 @@
 // @fatfrog-id   gym
 // @fatfrog-icon M42 78H78M42 62V94M78 62V94M31 69V87M89 69V87
 // @fatfrog-summary One button for training: keeps your stat ratio, picks the best gym and offers new ones
-// @fatfrog-notes Nice honor: says when waiting for your next happiness gives a shorter route, or when unjoined gyms or locked stats leave fewer. Fairer estimates, happiness loss perks counted, missing bonuses corrected.
+// @fatfrog-notes The green outline around the next stat and gym now shows on all four sides.
 // @fatfrog-page Gym | https://www.torn.com/gym.php
 // @fatfrog-key minimal optional
 // @fatfrog-key-why Reads your perks once when the gym page opens, to show your gym bonuses, including faction steadfast, and for happy jumps, to offer the stat with your best perks and spot the Adult Novelties bonus. Your honors are read to see if you still need the Nice honor, and not again once you have it. If the page doesn't show your happiness, your bars are read, after each train
@@ -44,9 +44,9 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'gym', name: 'Fat Frog Gym', version: '0.10.5' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'gym', name: 'Fat Frog Gym', version: '0.10.6' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.10.5'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.10.6'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogGym) return; // one copy per page
   root.dataset.fatfrogGym = VERSION;
@@ -745,7 +745,7 @@
   const hub = FatFrogHubClient({
     id: 'gym',
     name: 'Fat Frog Gym',
-    version: '0.10.5',
+    version: '0.10.6',
     access: 'minimal',
     selections: { user: ['perks', 'honors', 'bars'] },
     reason: 'Optional: shows your gym bonuses, including faction steadfast, and helps with the Nice honor',
@@ -1498,8 +1498,8 @@
     .ffg-line b,.ffg-line.ffg-s>span:last-child{white-space:nowrap}
     .ffg-line.ffg-s>span:last-child{flex:none}
     .ffg-line small{display:block;font-size:11px;color:#a6a6a6}
-    #gymroot li[data-ffg-next]{box-shadow:inset 0 0 0 2px #4CC261}
-    #gymroot button[data-ffg-next]{box-shadow:inset 0 0 0 2px #4CC261 !important}
+    #gymroot li[data-ffg-next],#gymroot button[data-ffg-next]{position:relative}
+    #gymroot li[data-ffg-next]::after,#gymroot button[data-ffg-next]::after{content:"" !important;display:block !important;position:absolute !important;inset:0 !important;width:auto !important;height:auto !important;margin:0 !important;box-sizing:border-box !important;border:2px solid #4CC261 !important;border-radius:0 !important;background:none !important;transform:none !important;opacity:1 !important;z-index:5 !important;pointer-events:none !important}
     @media (max-width:700px){.ffg{padding:8px 10px}.ffg-go{padding:6px 8px}.ffg-txt b{font-size:15px}}
   `;
   (document.head || root).appendChild(style);

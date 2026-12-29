@@ -274,9 +274,9 @@
     },
     "gym": {
       "name": "Fat Frog Gym",
-      "version": "0.10.5",
+      "version": "0.10.6",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-gym.user.js",
-      "notes": "Nice honor: says when waiting for your next happiness gives a shorter route, or when unjoined gyms or locked stats leave fewer. Fairer estimates, happiness loss perks counted, missing bonuses corrected.",
+      "notes": "The green outline around the next stat and gym now shows on all four sides.",
       "description": "One button for training: keeps your stat ratio, picks the best gym and offers new ones",
       "visibility": "public",
       "iconPath": "M42 78H78M42 62V94M78 62V94M31 69V87M89 69V87",
