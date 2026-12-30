@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "scripts": {
     "fat-frog-hub": {
       "name": "Fat Frog Lily Pad",
@@ -465,9 +465,9 @@
     },
     "stats": {
       "name": "Fat Frog Stats",
-      "version": "0.1.6",
+      "version": "0.1.8",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-stats.user.js",
-      "notes": "First public test version: a player's Xanax, cans, boosters, refills, Stat Enhancers, time played and net worth on their profile, as figures and graphs.",
+      "notes": "Graphs are easier to read on phones: each Separate graph has its own axis values and dates, and the date you touch shows right beside its value. Profile links open a real profile.",
       "description": "A player's Xanax, cans, refills, activity and net worth on their profile, with graphs",
       "visibility": "public",
       "iconPath": "M34 98V82M52 98V66M70 98V76M88 98V58",
@@ -475,7 +475,7 @@
         "pages": [
           {
             "name": "Profiles",
-            "url": "https://www.torn.com/profiles.php"
+            "url": "https://www.torn.com/profiles.php?XID=1"
           }
         ],
         "key": {

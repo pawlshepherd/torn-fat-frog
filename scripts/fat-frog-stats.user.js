@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Stats
 // @namespace    fatfrog.torn.stats
-// @version      0.1.6
+// @version      0.1.8
 // @description  A bar on player profiles that opens to show their Xanax, energy cans, boosters, refills, Stat Enhancers, time played and net worth, as figures and interactive graphs. Needs a Public API key.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/profiles.php*
@@ -13,8 +13,8 @@
 // @fatfrog-id   stats
 // @fatfrog-icon M34 98V82M52 98V66M70 98V76M88 98V58
 // @fatfrog-summary A player's Xanax, cans, refills, activity and net worth on their profile, with graphs
-// @fatfrog-notes First public test version: a player's Xanax, cans, boosters, refills, Stat Enhancers, time played and net worth on their profile, as figures and graphs.
-// @fatfrog-page Profiles | https://www.torn.com/profiles.php
+// @fatfrog-notes Graphs are easier to read on phones: each Separate graph has its own axis values and dates, and the date you touch shows right beside its value. Profile links open a real profile.
+// @fatfrog-page Profiles | https://www.torn.com/profiles.php?XID=1
 // @fatfrog-key public
 // @fatfrog-key-why Reads the public personal stats of the player whose profile you're on, now and on past dates
 // @fatfrog-key-selections user.personalstats, user.profile
@@ -37,11 +37,11 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'stats', name: 'Fat Frog Stats', version: '0.1.6' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'stats', name: 'Fat Frog Stats', version: '0.1.8' })) return; // switched off in Lily Pad
 
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogStats) return; // one copy per page
-  root.dataset.fatfrogStats = '0.1.6';
+  root.dataset.fatfrogStats = '0.1.8';
 
   const SETTINGS = 'fatfrog:stats:settings';
   const CACHE = 'fatfrog:stats:cache';
@@ -706,19 +706,19 @@
   const hub = FatFrogHubClient({
     id: 'stats',
     name: 'Fat Frog Stats',
-    version: '0.1.6',
+    version: '0.1.8',
     access: 'public',
     selections: { user: ['personalstats', 'profile'] },
     reason: 'Reads the public personal stats of the player whose profile you\'re on, now and on past dates',
     hasOwnKey: false,
     iconPath: 'M34 98V82M52 98V66M70 98V76M88 98V58',
     visibility: 'public',
-    pageUrl: 'https://www.torn.com/profiles.php',
+    pageUrl: 'https://www.torn.com/profiles.php?XID=1',
     pageName: 'Profiles',
     storage: ['fatfrog:stats:settings'],
     // Word for word the @fatfrog-page / -key / -tos header lines.
     details: {
-      pages: [{ name: 'Profiles', url: 'https://www.torn.com/profiles.php' }],
+      pages: [{ name: 'Profiles', url: 'https://www.torn.com/profiles.php?XID=1' }],
       key: { level: 'public', optional: false, why: 'Reads the public personal stats of the player whose profile you\'re on, now and on past dates', selections: ['user.personalstats', 'user.profile'] },
       tos: {
         storage: 'Only locally (settings, the public stats of players you opened, recent API call times)',
@@ -950,7 +950,7 @@
   const perDay = (n) => (n >= 10 ? n.toFixed(1) : n.toFixed(2));
   const total = (s, n) => (n == null ? '–' : s.money ? money(n) : s.time ? dh(n) : count(n));
   const rate = (s, n) => (n == null ? '–' : s.money ? money(n) : s.time ? hm(n) : perDay(n));
-  const date = (day, year) => new Date(day * DAY * 1000).toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, year === false ? {} : { year: 'numeric' }));
+  const date = (day, year) => new Date(day * DAY * 1000).toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short', timeZone: 'UTC' }, year === false ? {} : { year: year === 'short' ? '2-digit' : 'numeric' }));
   const nameOf = (s) => s.label + (s.sub ? ' (inc. FHCs)' : '');
 
   /* ---------------- drawing ---------------- */
@@ -1017,7 +1017,9 @@
     #fatfrog-stats .ffst-plot path{vector-effect:non-scaling-stroke;fill:none;stroke-linejoin:round;stroke-linecap:round}
     #fatfrog-stats .ffst-mark{position:absolute;top:0;bottom:0;width:1px;background:#ddd;pointer-events:none}
     #fatfrog-stats .ffst-mark[hidden]{display:none}
-    #fatfrog-stats .ffst-axis{display:flex;flex-direction:column;justify-content:space-between;width:44px;color:#a8a8a8;font-size:11px;line-height:1;text-align:right}
+    #fatfrog-stats .ffst-axis{display:flex;flex-direction:column;justify-content:space-between;flex:none;width:40px;color:#a8a8a8;font-size:11px;line-height:1;text-align:right}
+    #fatfrog-stats .ffst-date{color:#fff;font-size:12px;font-weight:bold}
+    #fatfrog-stats .ffst-under{margin:3px 0 0 50px;font-size:11px}
     #fatfrog-stats .ffst-axis.own{color:#fff;font-weight:bold}
     #fatfrog-stats .ffst-row{display:flex;border-top:1px solid #333}
     #fatfrog-stats .ffst-row.focus{background:#383838}
@@ -1212,11 +1214,13 @@
   const line = (d, color, width, extra) => `<path d="${d}" stroke="${color}" stroke-width="${width}" ${extra || ''}/>`;
   const valueText = (f) => (hover == null ? rate(f.s, f.s.money ? f.now : f.avg) : rate(f.s, f.v[hover]));
   const adjText = (f) => { const a = f.adjAvg == null ? null : hover == null ? f.adjAvg : (f.adj || f.v)[hover]; return a == null ? '' : '(' + perDay(a) + ' adj.)'; };
+  // The dates being touched, if any.
+  const touched = (year) => { const d = shown.days; return hover == null ? '' : date(d[hover], false) + (year === true ? ' to ' : ' – ') + date(d[hover + 1], year); };
   // The line above the graphs: which dates the figures are for.
   function caption(box, hint, right) {
     const l = el('div', 'ffst-line ffst-dim'), a = el('span'), b = el('span', '', right);
     l.append(a, b);
-    live.push(() => { const d = shown.days; a.textContent = hover == null ? hint : date(d[hover], false) + ' to ' + date(d[hover + 1]); });
+    live.push(() => { a.textContent = touched(true) || hint; a.classList.toggle('ffst-date', hover != null); });
     box.append(l);
   }
   const ends = (cls) => { const l = el('div', 'ffst-line ffst-dim ' + (cls || '')); l.append(el('span', '', date(shown.days[0])), el('span', '', date(shown.days[shown.days.length - 1]))); return l; };
@@ -1291,18 +1295,22 @@
       item.append(name);
       grid.append(item);
       if (!f || !nums(f.v).length) { item.append(el('div', 'ffst-dim', 'No history for these dates.')); return; }
-      const pts = points(f, f.v), all = nums(pts.map((p) => p[1]), f.adj || []);
-      const top = Math.max(...all), low = s.money ? Math.min(...all) : 0, pad = (top - low) * 0.1 || Math.abs(top) * 0.1 || 1;
-      const lo = s.money ? low - pad : 0, hi = top + pad;
+      const pts = points(f, f.v), all = nums(pts.map((p) => p[1]), f.adj || []), u = s.time ? 3600 : 1;
+      const marks = axis(s.money ? Math.min(...all) / u : 0, Math.max(...all) / u), lo = marks[0] * u, hi = marks[2] * u;
       const full = pts.filter((p) => p[1] != null), d = path(pts, lo, hi, H);
       const area = full.length === pts.length ? `<path d="${d}L${full[full.length - 1][0].toFixed(1)} ${H}L${full[0][0].toFixed(1)} ${H}Z" style="fill:${s.color};fill-opacity:.14" stroke="none"/>` : '';
       if (f.adj) dashed = true;
       const p = plot(H, area + (f.adj ? line(path(points(f, f.adj), lo, hi, H), '#e8e8e8', 1.5, DASHED) : '') + line(d, s.color, 2), nameOf(s) + ', ' + date(shown.days[0]) + ' to ' + date(shown.days[shown.days.length - 1]));
       p.style.borderBottom = '1px solid #555';
-      item.append(p);
-      live.push(() => { value.textContent = valueText(f); extra.textContent = s.money ? (hover == null ? 'now' : '') : adjText(f); });
+      const wrap = el('div', 'ffst-line'), ax = el('div', 'ffst-axis'), dates = ends('ffst-under');
+      [marks[2], marks[0]].forEach((n) => ax.append(el('span', '', s.money ? money(n) : trim(n, Math.abs(n) < 1 ? 3 : 2) + (s.time ? 'h' : ''))));
+      wrap.append(ax, p);
+      item.append(wrap, dates);
+      const when = el('span', 'ffst-date');
+      extra.before(when);
+      live.push(() => { value.textContent = valueText(f); when.textContent = touched(shown.days[shown.days.length - 1] - shown.days[0] > 300 ? 'short' : false); extra.textContent = s.money ? (hover == null ? 'now' : '') : adjText(f); });
     });
-    box.append(grid, ends());
+    box.append(grid);
     if (dashed) box.append(adjNote());
     detailSwitch(box);
   }
@@ -1344,7 +1352,7 @@
     };
     wrap.append(ax, plot(H, svg, 'Graph of ' + (vis.map(({ s }) => nameOf(s)).join(', ') || 'nothing: every stat is hidden'), tap));
     const dates = ends();
-    dates.style.margin = '-6px 0 0 54px';
+    dates.style.margin = '-6px 0 0 50px';
     box.append(wrap, dates);
     detailSwitch(box);
 
@@ -1425,7 +1433,7 @@
       detailRow());
     const players = Object.keys(obj(load(CACHE, {}))).length;
     box.append(ui.group('API calls'),
-      ui.note('Nothing is asked until you open the bar on a profile. Statistics then takes 2 calls for a new player. Past dates are kept on this device, so the same player and range costs at most 2 calls the next day.'),
+      ui.note('Nothing is asked until you open the bar on a profile. Statistics then takes 2 calls for a new player. Past dates are kept on this device, so the same player and range costs only 2 or 3 calls the next day.'),
       ui.note('Made in the last hour: ' + callsMade().length + '. Stats never makes more than ' + PER_MINUTE + ' a minute, of the 100 Torn allows for all your scripts together.'),
       ui.button({ label: 'Saved history', hint: players + (players === 1 ? ' player' : ' players') + ' on this device. The ' + PLAYERS + ' you opened last are kept.', text: 'Clear', onClick: () => { try { localStorage.removeItem(CACHE); } catch (e) { /* storage unavailable */ } redrawSettings(); } }));
     if (!hub.installed()) keySection(box);
