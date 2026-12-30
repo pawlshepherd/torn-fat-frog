@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fat Frog Gym
 // @namespace    fatfrog.torn.gym
-// @version      0.10.6
+// @version      0.10.7
 // @description  One button that takes you through the gym: it trains the stat your chosen ratio needs next, moves you to the best gym for it, and offers new gyms when they open. Hank's Ratio, Baldr's Ratio or your own. Works without an API key; a key adds your gym bonuses.
 // @author       pawl [1821105], with claude.ai
 // @match        https://www.torn.com/gym.php*
@@ -13,7 +13,7 @@
 // @fatfrog-id   gym
 // @fatfrog-icon M42 78H78M42 62V94M78 62V94M31 69V87M89 69V87
 // @fatfrog-summary One button for training: keeps your stat ratio, picks the best gym and offers new ones
-// @fatfrog-notes The green outline around the next stat and gym now shows on all four sides.
+// @fatfrog-notes The button now offers to move you to your next gym even when you don't have the energy to train there yet.
 // @fatfrog-page Gym | https://www.torn.com/gym.php
 // @fatfrog-key minimal optional
 // @fatfrog-key-why Reads your perks once when the gym page opens, to show your gym bonuses, including faction steadfast, and for happy jumps, to offer the stat with your best perks and spot the Adult Novelties bonus. Your honors are read to see if you still need the Nice honor, and not again once you have it. If the page doesn't show your happiness, your bars are read, after each train
@@ -44,9 +44,9 @@
 
 (function () {
   'use strict';
-  if (FatFrogSwitchedOff({ id: 'gym', name: 'Fat Frog Gym', version: '0.10.6' })) return; // switched off in Lily Pad
+  if (FatFrogSwitchedOff({ id: 'gym', name: 'Fat Frog Gym', version: '0.10.7' })) return; // switched off in Lily Pad
 
-  const VERSION = '0.10.6'; // keep in step with @version and the version given to FatFrogHubClient
+  const VERSION = '0.10.7'; // keep in step with @version and the version given to FatFrogHubClient
   const root = document.documentElement;
   if (window.top !== window.self || root.dataset.fatfrogGym) return; // one copy per page
   root.dataset.fatfrogGym = VERSION;
@@ -745,7 +745,7 @@
   const hub = FatFrogHubClient({
     id: 'gym',
     name: 'Fat Frog Gym',
-    version: '0.10.6',
+    version: '0.10.7',
     access: 'minimal',
     selections: { user: ['perks', 'honors', 'bars'] },
     reason: 'Optional: shows your gym bonuses, including faction steadfast, and helps with the Nice honor',
@@ -1368,10 +1368,11 @@
       else warn = "Your happiness isn't above its maximum, so gains are normal.";
     }
     const gym = GYMS[p.gym.id][0];
-    if (!p.n) return { kind: 'rest', off: true, tone: 'grey', head: 'Not enough energy', sub: 'Next: ' + NAME[p.stat] + ' in ' + gym + ', from ' + p.gym.energy + ' energy', stat: p.stat, tell: tell || warn };
+    if (!p.n && p.gym.id === d.active) return { kind: 'rest', off: true, tone: 'grey', head: 'Not enough energy', sub: 'Next: ' + NAME[p.stat] + ' in ' + gym + ', from ' + p.gym.energy + ' energy', stat: p.stat, tell: tell || warn };
     const why = p.best ? 'One train in ' + GYMS[p.best][0] + ' would shut ' + GYMS[p.saves][0] + ', so this uses a smaller one.'
       : p.shuts ? 'This shuts ' + GYMS[p.shuts][0] + ' for now. The next trains open it again.' : p.opens ? 'Next to open: ' + GYMS[p.opens][0] + '.' : p.stop ? 'Stops there to keep ' + GYMS[p.stop][0] + ' open.' : '';
-    if (p.gym.id !== d.active) return { kind: 'gym', id: p.gym.id, tone: 'green', head: 'Move to ' + gym, sub: (p.best ? 'For a small amount of ' : 'Your best gym for ') + NAME[p.stat], stat: p.stat, picks, tell: tell || warn || (p.best ? why : '') };
+    if (p.gym.id !== d.active) return { kind: 'gym', id: p.gym.id, tone: 'green', head: 'Move to ' + gym, sub: (p.best ? 'For a small amount of ' : 'Your best gym for ') + NAME[p.stat], stat: p.stat, picks, tell: tell || warn || (p.best ? why : ''),
+      info: p.n ? '' : 'Moving is free. Training there needs ' + p.gym.energy + ' energy, and you have ' + d.energy + '.' };
     return { kind: 'train', stat: p.stat, n: p.n, gym: p.gym, tone: 'green', head: 'Train ' + NAME[p.stat], sub: p.n + (p.n === 1 ? ' train' : ' trains') + ' · ' + p.n * p.gym.energy + ' energy', tell: tell || warn || why };
   }
 

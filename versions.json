@@ -274,9 +274,9 @@
     },
     "gym": {
       "name": "Fat Frog Gym",
-      "version": "0.10.6",
+      "version": "0.10.7",
       "install": "https://raw.githubusercontent.com/pawlshepherd/torn-fat-frog/main/scripts/fat-frog-gym.user.js",
-      "notes": "The green outline around the next stat and gym now shows on all four sides.",
+      "notes": "The button now offers to move you to your next gym even when you don't have the energy to train there yet.",
       "description": "One button for training: keeps your stat ratio, picks the best gym and offers new ones",
       "visibility": "public",
       "iconPath": "M42 78H78M42 62V94M78 62V94M31 69V87M89 69V87",
